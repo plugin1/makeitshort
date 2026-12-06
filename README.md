@@ -4,6 +4,8 @@
 
 支持 ChatGPT、Claude、Gemini 等 11 个对话网站 · 内容只存在你的浏览器里 · GPL-3.0
 
+> **怎么找到它**：GitHub 搜 `makeitshort`，认准中文名「长话短收」和作者 [plugin1](https://github.com/plugin1)。
+
 ![收起一条回复](docs/fold.gif)
 
 *A Chrome extension for long AI chats. Fold any reply, pin the paragraphs, tables and code you want to keep, jump between prompts and headings, color-mark answers, and export what you saved with formatting. Everything stays in local browser storage. The interface is currently Chinese only.*
@@ -13,10 +15,10 @@
 对话一长：
 
 - 回复一屏接一屏，想回头找个结论，要翻很久。
-- 有用的只是其中几段，却淹在大段文字里。
+- 有用的往往就一句，前后都是废话，淹在大段文字里。
 - 好内容散在不同对话、不同网站，用的时候找不到。
 
-长话短收把长对话变短：看过的收起，要留的钉住，要找的一点就到，要用的一键带走。
+长话短收把长对话变短：看过的收起，要留的钉住，要找的一点就到，要用的一键带走。收起来的，再点开，都还在。
 
 ## 安装
 
@@ -52,6 +54,7 @@
 - 回复里的**板块**可以单独收起：代码、表格、图片、写作块、引用、公式、图表、文件、视频，以及项目列表和勾选清单。较高的板块和清单左边有 `v`。
 - 自己发的提问超过一行时，`v` 下面有个折叠键，折起来只留第一行。
 - 刷新后，收起过的仍然收起。
+- 想看哪里，点哪里：全部收起后，一屏装下整场对话，点开想看的那一条。
 
 ## 钉住
 
@@ -177,6 +180,10 @@
 网站改版后部分功能可能失效。在出问题的页面点插件图标 →“复制 Bug 诊断信息”，贴到 Issue 里。内容只有页面结构（标签名、类名、属性名）和性能数字，不含对话文字；复制后面板里会完整显示一遍，发之前可以自己看。
 
 会改代码的话：各网站的页面选择器都集中在 `sites.js`。
+
+## 觉得有用
+
+点一下页面右上角的 **Star**，就是最好的支持。认准中文名「长话短收」和作者 plugin1。
 
 ## 许可与致谢
 
