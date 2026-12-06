@@ -1,5 +1,7 @@
 # 长话短收 · Make It Short
 
+[English](README.en.md) | **简体中文**
+
 给 AI 长对话用的 Chrome 插件：**收起**读完的，**钉住**要留的，**定位**要找的，**带走**要用的。
 
 支持 ChatGPT、Claude、Gemini 等 11 个对话网站 · 内容只存在你的浏览器里 · GPL-3.0
