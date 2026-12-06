@@ -1,0 +1,106 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收藏库 · 长话短收</title>
+<link rel="icon" href="icons/32.png">
+<style>
+  :root { color-scheme: light dark; --bg: #f4f5f7; --card: #fff; --ink: #1d1d1f; --soft: #6b6f76; --line: rgba(0, 0, 0, 0.1); --wash: rgba(128, 128, 128, 0.14); }
+  @media (prefers-color-scheme: dark) { :root { --bg: #17181a; --card: #222427; --ink: #ececee; --soft: #9a9ea6; --line: rgba(255, 255, 255, 0.12); } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.7 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  [hidden] { display: none !important; }
+  button, input, select { font: inherit; color: inherit; }
+  button { padding: 0; border: 0; background: none; cursor: pointer; }
+  a { color: inherit; }
+
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  .title { display: flex; align-items: center; gap: 10px; padding-top: 14px; }
+  .title img { width: 30px; height: 30px; }
+  h1 { margin: 0 auto 0 0; font-size: 18px; }
+  #search { width: min(300px, 45vw); padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); outline-color: #3b82f6; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 0; }
+  #chips { display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13px; }
+  .chip[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+  #site { padding: 3px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 13px; }
+
+  .dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--mark); }
+  [data-color="red"] { --mark: #e5484d; }
+  [data-color="orange"] { --mark: #f59e0b; }
+  [data-color="green"] { --mark: #30a46c; }
+  [data-color="blue"] { --mark: #3b82f6; }
+  [data-color="purple"] { --mark: #8e4ec6; }
+  .pinmark { display: inline-flex; flex: none; }
+  .pinmark svg { width: 14px; height: 14px; fill: currentColor; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+  main { padding-bottom: 80px; }
+  .chat > h2 { display: flex; align-items: baseline; gap: 10px; margin: 28px 0 4px; font-size: 16px; }
+  .chat > h2 a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+  .chat > h2 a:hover { text-decoration: underline; }
+  .chat > h2 > span:not(.acf-export) { flex: none; color: var(--soft); font-size: 12px; font-weight: 400; }
+  .chat-tools { align-self: center; margin-left: auto; }
+  .acf-export { position: relative; display: flex; flex: none; font-size: 13px; font-weight: 400; }
+  .acf-export-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 26px; border-radius: 7px; color: var(--soft); }
+  .acf-export-btn:hover, .acf-export-btn:focus-visible, .acf-export-btn[aria-expanded="true"] { background: var(--wash); color: var(--ink); }
+  .acf-export-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .acf-export-menu { position: absolute; top: 100%; right: 0; z-index: 3; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); color: var(--ink); }
+  .acf-export-menu button { display: block; width: 100%; padding: 3px 12px; border-radius: 6px; text-align: left; white-space: nowrap; }
+  .acf-export-menu button:hover, .acf-export-menu button:focus-visible { background: var(--wash); }
+  .ask { margin: 14px 0 6px; overflow: hidden; color: var(--soft); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .ask::before { content: "问　"; opacity: 0.7; }
+  article { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px 0; font-size: 12px; color: var(--soft); }
+  .bar .kind { padding: 0 7px; border-radius: 6px; background: var(--wash); }
+  .bar strong { overflow: hidden; color: var(--ink); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .bar .grow { flex: 1; }
+  .bar button { flex: none; padding: 0 8px; border-radius: 6px; line-height: 22px; }
+  .bar button:hover, .bar button:focus-visible { background: var(--wash); color: var(--ink); }
+  .content { position: relative; max-height: 360px; overflow: hidden; padding: 4px 18px 12px; overflow-wrap: anywhere; }
+  article[data-open] .content { max-height: none; }
+  article[data-long]:not([data-open]) .content::after { content: ""; position: absolute; inset: auto 0 0 0; height: 60px; background: linear-gradient(transparent, var(--card)); }
+  .more { display: block; width: 100%; padding: 4px 0 6px; color: var(--soft); font-size: 12px; }
+  .content img { max-width: 100%; height: auto; }
+  .content table { display: block; max-width: 100%; overflow-x: auto; }
+  .content pre { overflow-x: auto; }
+  .content blockquote { color: var(--soft) !important; }
+  .content :not(pre) > code { padding: 1px 4px; border-radius: 4px; background: var(--wash); font: 0.9em Menlo, Consolas, monospace; }
+  .content a { color: #3b82f6; }
+  .content :is(h1, h2, h3, h4, h5, h6) { margin: 8px 0 4px; font-size: 16px; }
+  .content p { margin: 6px 0; }
+  .missing { color: var(--soft); }
+
+  #empty { margin: 80px 0; color: var(--soft); text-align: center; }
+  #toast { position: fixed; left: 50%; bottom: 24px; display: flex; gap: 14px; transform: translateX(-50%); padding: 7px 18px; border-radius: 999px; background: rgba(32, 32, 34, 0.94); color: #fff; font-size: 13px; white-space: nowrap; }
+  #toast button { color: #8ab8ff; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="title">
+        <img src="icons/48.png" alt="">
+        <h1>收藏库</h1>
+        <input type="search" id="search" placeholder="搜索内容、提问、对话" aria-label="搜索">
+      </div>
+      <div class="tools">
+        <div id="chips"></div>
+        <select id="site" aria-label="网站" hidden></select>
+        <span id="export"></span>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="list"></div>
+    <p id="empty" hidden></p>
+  </main>
+  <div id="toast" role="status" hidden><span></span><button type="button" hidden>撤销</button></div>
+
+  <script src="sites.js"></script>
+  <script src="shared.js"></script>
+  <script src="library.js"></script>
+</body>
+</html>

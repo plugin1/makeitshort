@@ -1,0 +1,1734 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* ---------- 提问左侧的按钮 ---------- */
+[data-acf-host] {
+  position: relative !important;
+}
+
+button.acf-btn {
+  all: unset;
+  position: absolute !important;
+  z-index: 5;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.acf-btn:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+button.acf-fold {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 7px;
+  opacity: 0.45;
+}
+
+button.acf-fold:hover,
+button.acf-fold:focus-visible {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+button.acf-fold svg {
+  width: 16px !important;
+  height: 16px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+
+/* 收起后 v 变成 > */
+button.acf-fold[aria-expanded="false"] {
+  opacity: 0.85;
+}
+
+button.acf-fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+/* 标记圆点：未标记时是很淡的空心圈 */
+button.acf-dot {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50%;
+}
+
+button.acf-dot::before {
+  content: "";
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.3;
+}
+
+button.acf-dot:hover::before {
+  opacity: 0.9;
+}
+
+button.acf-dot:not([data-mark]):hover::before {
+  border-color: #e5484d;
+}
+
+button.acf-dot[data-mark]::before {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  background: var(--acf-mark);
+  opacity: 1;
+}
+
+/* 收起提示：和提问最后一行齐平 */
+button.acf-pill {
+  height: 22px !important;
+  padding: 0 8px !important;
+  border: 1px dashed rgba(128, 128, 128, 0.5) !important;
+  border-radius: 7px;
+  font: 12px/20px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  white-space: nowrap;
+  opacity: 0.6;
+}
+
+button.acf-pill:hover {
+  opacity: 1;
+}
+
+/* ---------- 回复图标行末尾的收起按钮 ---------- */
+button.acf-rowfold {
+  all: unset;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  flex: none !important;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button.acf-rowfold:hover,
+button.acf-rowfold:focus-visible {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+button.acf-rowfold svg {
+  width: 18px !important;
+  height: 18px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- 收起的回复 ----------
+   只压扁、不移除：排版保持原样，虚拟列表也能量到高度 */
+[data-acf-collapsed] {
+  box-sizing: border-box !important;
+  height: 6px !important;
+  min-height: 0 !important;
+  max-height: 6px !important;
+  margin-block: 0 !important;
+  padding-block: 0 !important;
+  border-block-width: 0 !important;
+  overflow: hidden !important;
+  contain: paint;
+  visibility: hidden !important;
+}
+
+[data-acf-collapsed] > * {
+  flex-shrink: 0 !important;
+}
+
+[data-acf-block] {
+  display: block !important;
+}
+
+[data-acf-collapsed="rest"] {
+  height: 0 !important;
+  max-height: 0 !important;
+  margin-top: var(--acf-gap, 0px) !important;
+}
+
+[data-acf-collapsed="below"] {
+  height: 32px !important;
+  max-height: 32px !important;
+}
+
+/* 上移后的回复图标行：只有按钮本身接收点击，空白处不挡住右边提问的图标 */
+[data-acf-lift] {
+  margin-top: var(--acf-lift) !important;
+  pointer-events: none !important;
+}
+
+[data-acf-lift] :is(button, a, [role="button"]),
+:is(button, a, [role="button"])[data-acf-lift] {
+  pointer-events: auto !important;
+}
+
+[data-acf-raise] {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+/* ---------- 对话宽度 ---------- */
+[data-acf-col="main"] {
+  box-sizing: border-box !important;
+  width: min(var(--acf-width), 100%) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin-left: clamp(
+    0px,
+    calc((100% - min(var(--acf-width), 100%)) / 2 + var(--acf-shift)),
+    calc(100% - min(var(--acf-width), 100%))
+  ) !important;
+  margin-right: auto !important;
+  transition: none !important;
+}
+
+[data-acf-col="fill"] {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin-inline: 0 !important;
+  transition: none !important;
+}
+
+/* 分隔线：平时只露一小段把手，移上去显示整条线，光标变成 ↔ */
+.acf-resize {
+  position: fixed;
+  z-index: 4;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  --acf-line: rgba(0, 0, 0, 0.35);
+}
+
+.acf-resize[data-theme="dark"] {
+  --acf-line: rgba(255, 255, 255, 0.45);
+}
+
+.acf-resize[hidden] {
+  display: none !important;
+}
+
+.acf-resize::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: calc(50% - 18px);
+  width: 2px;
+  height: 36px;
+  border-radius: 1px;
+  background: var(--acf-line);
+  opacity: 0.35;
+  transition: top 0.12s, height 0.12s, opacity 0.12s;
+}
+
+.acf-resize:hover::before,
+.acf-resize[data-dragging]::before {
+  top: 0;
+  height: 100%;
+  opacity: 1;
+}
+
+/* ---------- 标记颜色 ---------- */
+[data-mark="red"] { --acf-mark: #e5484d; }
+[data-mark="orange"] { --acf-mark: #f59e0b; }
+[data-mark="green"] { --acf-mark: #30a46c; }
+[data-mark="blue"] { --acf-mark: #3b82f6; }
+[data-mark="purple"] { --acf-mark: #8e4ec6; }
+
+#acf-palette {
+  position: fixed;
+  z-index: 42;
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+}
+
+#acf-palette[data-theme="dark"] {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #2b2b2b;
+  color: #f2f2f2;
+}
+
+#acf-palette button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font: 13px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#acf-palette button:not([data-color=""])::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--acf-mark);
+}
+
+#acf-palette button:hover,
+#acf-palette button:focus-visible {
+  background: rgba(128, 128, 128, 0.2);
+}
+
+#acf-palette button[data-color="red"] { --acf-mark: #e5484d; }
+#acf-palette button[data-color="orange"] { --acf-mark: #f59e0b; }
+#acf-palette button[data-color="green"] { --acf-mark: #30a46c; }
+#acf-palette button[data-color="blue"] { --acf-mark: #3b82f6; }
+#acf-palette button[data-color="purple"] { --acf-mark: #8e4ec6; }
+
+/* ---------- 左侧刻度导航 ---------- */
+#acf-rail {
+  position: fixed;
+  z-index: 40;
+  transform: translateY(-50%);
+  width: 36px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+#acf-rail[hidden],
+#acf-palette[hidden],
+#acf-palette [hidden],
+#acf-card[hidden],
+#acf-card [hidden] {
+  display: none !important;
+}
+
+#acf-rail button.acf-tick {
+  all: unset;
+  display: flex;
+  align-items: center;
+  width: 36px;
+  height: 10px;
+  cursor: pointer;
+}
+
+#acf-rail button.acf-tick::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(128, 128, 128, 0.4);
+  transition: width 0.12s, background-color 0.12s;
+}
+
+#acf-rail button.acf-current::before {
+  width: 12px;
+  background: #111;
+}
+
+#acf-rail button.acf-tick[data-d="3"]::before { width: 10px; }
+#acf-rail button.acf-tick[data-d="2"]::before { width: 14px; }
+#acf-rail button.acf-tick[data-d="1"]::before { width: 20px; }
+#acf-rail button.acf-tick[data-d="0"]::before,
+#acf-rail button.acf-tick:focus-visible::before { width: 26px; background: #111; }
+
+#acf-rail[data-theme="dark"] button.acf-current::before,
+#acf-rail[data-theme="dark"] button.acf-tick[data-d="0"]::before,
+#acf-rail[data-theme="dark"] button.acf-tick:focus-visible::before {
+  background: #f2f2f2;
+}
+
+/* 悬停时只突出鼠标所指的那一道 */
+#acf-rail:hover button.acf-current:not([data-d="0"])::before {
+  background: rgba(128, 128, 128, 0.4) !important;
+}
+
+/* 已标记的刻度用标记色，并且稍长一点 */
+#acf-rail button.acf-tick[data-mark]::before {
+  width: 12px;
+  background: var(--acf-mark) !important;
+}
+
+#acf-rail button.acf-tick[data-mark][data-d="3"]::before { width: 12px; }
+#acf-rail button.acf-tick[data-mark][data-d="2"]::before { width: 14px; }
+#acf-rail button.acf-tick[data-mark][data-d="1"]::before { width: 20px; }
+#acf-rail button.acf-tick[data-mark][data-d="0"]::before { width: 26px; }
+
+/* 导航条上方的小按钮 */
+:is(button#acf-all, button#acf-load, button#acf-only) {
+  all: unset;
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: #111;
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+:is(button#acf-all, button#acf-load, button#acf-only)[data-theme="dark"] {
+  color: #f2f2f2;
+}
+
+:is(button#acf-all, button#acf-load, button#acf-only)[hidden] {
+  display: none !important;
+}
+
+:is(button#acf-all, button#acf-load, button#acf-only):hover,
+:is(button#acf-all, button#acf-load, button#acf-only):focus-visible {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+:is(button#acf-all, button#acf-load, button#acf-only) svg {
+  width: 15px !important;
+  height: 15px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button#acf-only[aria-pressed="true"] {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.24);
+}
+
+button#acf-only[aria-pressed="true"] svg {
+  fill: currentColor !important;
+}
+
+button#acf-load[data-busy] {
+  opacity: 1;
+  animation: acf-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes acf-pulse {
+  to { opacity: 0.25; }
+}
+
+/* 面板里关掉了标记圆点 */
+html[data-acf-nodot] button.acf-dot {
+  display: none !important;
+}
+
+/* ---------- 收起条上的回复开头：左边空位整条都是它 ---------- */
+button.acf-btn.acf-pill.acf-preview {
+  display: block !important;
+  height: 22px !important;
+  padding: 1px 4px !important;
+  margin-left: -4px !important; /* 悬停底色向左多出一点，文字仍和正文对齐 */
+  border: 0 !important;
+  border-radius: 7px;
+  overflow: hidden !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  font: 13px/20px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  opacity: 0.55;
+}
+
+button.acf-btn.acf-pill.acf-preview[data-lines] {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  height: auto !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+button.acf-btn.acf-pill.acf-preview:hover {
+  background: rgba(128, 128, 128, 0.14);
+  opacity: 0.9;
+}
+
+/* ---------- 长内容单独折叠 ---------- */
+[data-acf-fblock] {
+  display: none !important;
+}
+
+button.acf-bar {
+  all: unset;
+  box-sizing: border-box !important;
+  display: block !important;
+  width: 100%;
+  margin: 6px 0 !important;
+  padding: 3px 10px !important;
+  border: 1px dashed rgba(128, 128, 128, 0.5);
+  border-radius: 8px;
+  color: inherit;
+  font: 12px/20px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+button.acf-bar:hover,
+button.acf-bar:focus-visible {
+  opacity: 1;
+}
+
+/* 折起的提问只留第一行。下内边距换成透明下边框：气泡底色和圆角不变，第二行露不出来 */
+[data-acf-clamp] {
+  box-sizing: border-box !important;
+  min-height: 0 !important;
+  max-height: var(--acf-clamp-h) !important;
+  padding-bottom: 0 !important;
+  border-bottom: var(--acf-clamp-b) solid transparent !important;
+  overflow: hidden !important;
+  cursor: pointer;
+}
+
+[data-acf-rel] {
+  position: relative !important;
+}
+
+[data-acf-clamp]::after {
+  content: "⋯";
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* 板块左边的 v 和圆圈 */
+#acf-probe {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+button.acf-pin {
+  all: unset;
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  color: #1d1d1f;
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+button.acf-pin[data-theme="dark"] {
+  color: #f2f2f2;
+}
+
+button.acf-pin:hover,
+button.acf-pin:focus-visible {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+button.acf-pin[aria-pressed="true"] {
+  opacity: 0.9;
+}
+
+button.acf-pin svg {
+  width: 15px !important;
+  height: 15px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+button.acf-pin[aria-pressed="true"] svg {
+  fill: currentColor !important;
+}
+
+/* 选段旁边的竖线 */
+.acf-span {
+  position: fixed;
+  z-index: 38;
+  width: 2px;
+  margin: 0;
+  border-radius: 2px;
+  background: #111;
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.acf-span[data-theme="dark"] {
+  background: #f2f2f2;
+}
+
+.acf-span[hidden] {
+  display: none !important;
+}
+
+.acf-gutter {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  color: #111;
+}
+
+.acf-gutter[data-theme="dark"] {
+  color: #f2f2f2;
+}
+
+.acf-gutter[data-row] {
+  flex-direction: row;
+}
+
+/* 清单：图钉挨着内容，和别的图钉对齐 */
+.acf-gutter[data-row][data-list] {
+  flex-direction: row-reverse;
+}
+
+/* 放进板块里面时垫个底，压在图片或代码上也看得清 */
+.acf-gutter[data-inside] {
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+}
+
+.acf-gutter[data-inside][data-theme="dark"] {
+  background: rgba(32, 32, 32, 0.85);
+}
+
+.acf-gutter[hidden],
+.acf-gutter button[hidden] {
+  display: none !important;
+}
+
+.acf-gutter button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.acf-gutter button:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+.acf-gutter button.acf-gfold {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  opacity: 0.45;
+}
+
+.acf-gutter button.acf-gfold:hover,
+.acf-gutter button.acf-gfold:focus-visible {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.acf-gutter button.acf-gfold[aria-expanded="false"] {
+  opacity: 0.85;
+}
+
+.acf-gutter button.acf-gfold[aria-expanded="false"]:not([data-prompt]) svg {
+  transform: rotate(-90deg);
+}
+
+.acf-gutter button.acf-gfold svg {
+  width: 15px !important;
+  height: 15px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.acf-gutter button.acf-gdot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.acf-gutter button.acf-gdot::before {
+  content: "";
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.3;
+}
+
+.acf-gutter button.acf-gdot:hover::before {
+  opacity: 0.9;
+}
+
+.acf-gutter button.acf-gdot:not([data-mark]):hover::before {
+  border-color: #e5484d;
+}
+
+.acf-gutter button.acf-gdot[data-mark]::before {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  background: var(--acf-mark);
+  opacity: 1;
+}
+
+.acf-gutter button.acf-gpin {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  opacity: 0.45;
+}
+
+.acf-gutter button.acf-gpin:hover,
+.acf-gutter button.acf-gpin:focus-visible {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.acf-gutter button.acf-gpin[aria-pressed="true"] {
+  opacity: 0.9;
+}
+
+.acf-gutter button.acf-gpin svg {
+  width: 15px !important;
+  height: 15px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.acf-gutter button.acf-gpin[aria-pressed="true"] svg {
+  fill: currentColor !important;
+}
+
+html[data-acf-nodot] .acf-gutter button.acf-gdot {
+  display: none !important;
+}
+
+/* 从汇总跳过来时闪一下 */
+[data-acf-flash] {
+  outline: 2px solid #3b82f6 !important;
+  outline-offset: 3px;
+}
+
+/* ---------- 图钉保留：收起回复时藏起没钉住的部分 ---------- */
+[data-acf-prose] {
+  display: none !important;
+}
+
+[data-acf-bare] {
+  min-height: 0 !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+}
+
+/* 提问旁边放不下提示时，在留下的内容上面空一行 */
+[data-acf-room] {
+  padding-top: 32px !important;
+}
+
+[data-acf-bare] > [data-acf-kept] {
+  font-size: var(--acf-fs) !important;
+  line-height: var(--acf-lh) !important;
+}
+
+#acf-toc .acf-pinmark svg,
+button#acf-name svg {
+  width: 13px !important;
+  height: 13px !important;
+  fill: currentColor !important;
+  stroke: currentColor !important;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* ---------- 回复目录 ---------- */
+#acf-toc {
+  position: fixed;
+  z-index: 39;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 26px;
+  padding: 6px 4px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #1d1d1f;
+  font: 12px/20px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+  transform: translateY(-50%);
+  scrollbar-width: none;
+}
+
+#acf-toc[hidden] {
+  display: none !important;
+}
+
+#acf-toc[data-theme="dark"] {
+  color: #f2f2f2;
+}
+
+#acf-toc button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 20px;
+  cursor: pointer;
+}
+
+#acf-toc button > span {
+  display: none;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+
+#acf-toc button > i {
+  flex: none;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.28;
+}
+
+#acf-toc button[data-level="1"] > i { width: 10px; }
+#acf-toc button[data-level="2"] > i { width: 7px; }
+#acf-toc button[data-level="1"] > span { padding-left: 12px; }
+#acf-toc button[data-level="2"] > span { padding-left: 24px; }
+#acf-toc button[data-pinned] > i { height: 4px; opacity: 0.6; }
+#acf-toc button.acf-current > i { opacity: 1; }
+#acf-toc button.acf-current > span { opacity: 1; font-weight: 600; }
+#acf-toc .acf-pinmark { display: inline-block; margin-right: 4px; vertical-align: -2px; }
+
+#acf-toc[data-tight]:not(:hover):not(:focus-within) {
+  width: 14px;
+  padding: 6px 0;
+}
+
+#acf-toc[data-tight]:not(:hover):not(:focus-within) button > i { width: 10px; }
+#acf-toc[data-tight]:not(:hover):not(:focus-within) button[data-level="1"] > i { width: 7px; }
+#acf-toc[data-tight]:not(:hover):not(:focus-within) button[data-level="2"] > i { width: 5px; }
+
+#acf-toc:hover,
+#acf-toc:focus-within {
+  width: min(260px, 40vw);
+  padding: 6px 8px;
+  border-color: rgba(0, 0, 0, 0.1);
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+}
+
+#acf-toc[data-theme="dark"]:hover,
+#acf-toc[data-theme="dark"]:focus-within {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #2b2b2b;
+}
+
+#acf-toc:hover button > span,
+#acf-toc:focus-within button > span {
+  display: block;
+}
+
+#acf-toc button:hover > span,
+#acf-toc button:focus-visible > span {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 悬停时目录顶上的圆点：这条提问连小标题放到右上角 */
+#acf-toc button.acf-toc-keep {
+  display: none;
+}
+
+#acf-toc:hover button.acf-toc-keep,
+#acf-toc:focus-within button.acf-toc-keep {
+  display: flex;
+  justify-content: flex-end;
+  height: 24px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+  opacity: 0.75;
+}
+
+#acf-toc button.acf-toc-keep:hover,
+#acf-toc button.acf-toc-keep:focus-visible {
+  opacity: 1;
+}
+
+#acf-toc button.acf-toc-keep > i {
+  width: 10px;
+  height: 10px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--acf-mark);
+  opacity: 1;
+}
+
+#acf-toc [data-color="red"], #acf-shelf [data-color="red"] { --acf-mark: #e5484d; }
+#acf-toc [data-color="orange"], #acf-shelf [data-color="orange"] { --acf-mark: #f59e0b; }
+#acf-toc [data-color="green"], #acf-shelf [data-color="green"] { --acf-mark: #30a46c; }
+#acf-toc [data-color="blue"], #acf-shelf [data-color="blue"] { --acf-mark: #3b82f6; }
+#acf-toc [data-color="purple"], #acf-shelf [data-color="purple"] { --acf-mark: #8e4ec6; }
+
+/* ---------- 右上角：本对话标过色的提问 ---------- */
+#acf-shelf {
+  position: fixed;
+  z-index: 38;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: #1d1d1f;
+  font: 12px/20px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+}
+
+#acf-shelf[hidden] {
+  display: none !important;
+}
+
+#acf-shelf[data-theme="dark"] {
+  color: #f2f2f2;
+}
+
+#acf-shelf .acf-shelf-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px 4px 3px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+  background: #fff;
+}
+
+#acf-shelf[data-theme="dark"] .acf-shelf-card {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #242424;
+}
+
+#acf-shelf .acf-shelf-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 24px;
+  padding-left: 6px;
+}
+
+#acf-shelf .acf-shelf-top strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#acf-shelf .acf-shelf-chips {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 1px 0 5px 3px;
+}
+
+#acf-shelf .acf-shelf-chips:empty {
+  display: none;
+}
+
+#acf-shelf button.acf-shelf-chip {
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+#acf-shelf button.acf-shelf-chip[data-color]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--acf-mark);
+}
+
+#acf-shelf button.acf-shelf-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: rgba(128, 128, 128, 0.22);
+}
+
+#acf-shelf button.acf-shelf-chip .acf-pinmark {
+  margin: 0;
+}
+
+#acf-shelf button.acf-shelf-chip .acf-pinmark svg {
+  width: 10px !important;
+  height: 10px !important;
+}
+
+#acf-shelf .acf-shelf-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+#acf-shelf .acf-shelf-entry {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+#acf-shelf button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+#acf-shelf .acf-shelf-head {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+}
+
+#acf-shelf button.acf-shelf-dot,
+#acf-shelf button.acf-shelf-pin,
+#acf-shelf button.acf-shelf-fold {
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+#acf-shelf button.acf-shelf-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acf-mark);
+}
+
+#acf-shelf button.acf-shelf-title {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#acf-shelf button.acf-shelf-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#acf-shelf .acf-shelf-entry.acf-current button.acf-shelf-title {
+  font-weight: 600;
+}
+
+#acf-shelf button.acf-shelf-fold {
+  opacity: 0.45;
+}
+
+#acf-shelf button.acf-shelf-pin svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+#acf-shelf button.acf-shelf-pin {
+  opacity: 0.6;
+}
+
+#acf-shelf .acf-shelf-kind {
+  margin-right: 5px;
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+#acf-shelf button.acf-shelf-dot:hover,
+#acf-shelf button.acf-shelf-pin:hover,
+#acf-shelf button.acf-shelf-fold:hover,
+#acf-shelf button:focus-visible {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+#acf-shelf svg {
+  flex: none;
+  width: 13px !important;
+  height: 13px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+#acf-shelf button.acf-shelf-fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+#acf-shelf .acf-shelf-list {
+  padding: 0 0 4px 23px;
+}
+
+#acf-shelf button.acf-shelf-item {
+  width: 100%;
+  height: 22px;
+  opacity: 0.65;
+}
+
+#acf-shelf button.acf-shelf-item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#acf-shelf button.acf-shelf-item[data-level="1"] { padding-left: 12px; }
+#acf-shelf button.acf-shelf-item[data-level="2"] { padding-left: 24px; }
+#acf-shelf button.acf-shelf-item:hover { opacity: 1; background: none; text-decoration: underline; text-underline-offset: 3px; }
+#acf-shelf button.acf-shelf-item.acf-current { opacity: 1; font-weight: 600; }
+#acf-shelf .acf-pinmark { display: inline-block; margin-right: 4px; vertical-align: -2px; }
+
+/* 右边放不下时只剩一列圆点和图钉；鼠标停上去（或用键盘走到、开着导出菜单）才展开 */
+#acf-shelf[data-compact] .acf-shelf-card:not(:hover):not(:has(:focus-visible, .acf-export-menu:not([hidden]))) {
+  width: auto;
+  padding: 3px;
+}
+
+#acf-shelf[data-compact] .acf-shelf-card:not(:hover):not(:has(:focus-visible, .acf-export-menu:not([hidden]))) :is(.acf-shelf-top, .acf-shelf-chips, .acf-shelf-title, .acf-shelf-fold, .acf-shelf-list) {
+  display: none;
+}
+
+#acf-shelf[data-compact] .acf-shelf-card:not(:hover):not(:has(:focus-visible, .acf-export-menu:not([hidden]))) .acf-shelf-head {
+  height: 20px;
+}
+
+#acf-shelf[data-compact] .acf-shelf-card:is(:hover, :has(:focus-visible, .acf-export-menu:not([hidden]))) {
+  width: min(230px, 60vw);
+}
+
+/* ---------- 导出：一个图标，点开选怎么导出（右上角清单、只看图钉） ---------- */
+:is(#acf-shelf, #acf-pinview) .acf-export {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+#acf-shelf button.acf-export-btn,
+#acf-pinview .acf-pv-head button.acf-export-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.65;
+}
+
+#acf-shelf button.acf-export-btn:hover,
+#acf-shelf button.acf-export-btn:focus-visible,
+#acf-shelf button.acf-export-btn[aria-expanded="true"],
+#acf-pinview .acf-pv-head button.acf-export-btn:hover,
+#acf-pinview .acf-pv-head button.acf-export-btn:focus-visible,
+#acf-pinview .acf-pv-head button.acf-export-btn[aria-expanded="true"] {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+:is(#acf-shelf, #acf-pinview) .acf-export-btn svg {
+  width: 14px !important;
+  height: 14px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+:is(#acf-shelf, #acf-pinview) .acf-export-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  display: block;
+  padding: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  color: #1d1d1f;
+  font: 12px/20px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+:is(#acf-shelf, #acf-pinview)[data-theme="dark"] .acf-export-menu {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #2b2b2b;
+  color: #f2f2f2;
+}
+
+:is(#acf-shelf, #acf-pinview) .acf-export-menu[hidden] {
+  display: none !important;
+}
+
+#acf-shelf .acf-export-menu button,
+#acf-pinview .acf-pv-head .acf-export-menu button {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 3px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#acf-shelf .acf-export-menu button:hover,
+#acf-shelf .acf-export-menu button:focus-visible,
+#acf-pinview .acf-pv-head .acf-export-menu button:hover,
+#acf-pinview .acf-pv-head .acf-export-menu button:focus-visible {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+/* ---------- 钉为小标题 ---------- */
+button#acf-name {
+  all: unset;
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 44;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 999px;
+  background: #fff;
+  color: #1d1d1f;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  font: 12px/1 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button#acf-name[hidden] {
+  display: none !important;
+}
+
+button#acf-name[data-theme="dark"] {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #2f2f2f;
+  color: #f2f2f2;
+}
+
+::highlight(acf-name) {
+  background-color: rgba(245, 158, 11, 0.3);
+}
+
+#acf-pinview .acf-pv-name {
+  margin: 0 0 2px;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+/* ---------- 跟随的收起键 ---------- */
+button#acf-follow {
+  all: unset;
+  position: fixed;
+  z-index: 41;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 7px;
+  background: #fff;
+  color: #111;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+button#acf-follow[data-theme="dark"] {
+  background: #2b2b2b;
+  color: #f2f2f2;
+}
+
+button#acf-follow:hover,
+button#acf-follow:focus-visible {
+  opacity: 1;
+}
+
+button#acf-follow[hidden] {
+  display: none !important;
+}
+
+button#acf-follow svg {
+  width: 16px !important;
+  height: 16px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- 首次使用引导 ---------- */
+#acf-guide-ring {
+  position: fixed;
+  z-index: 44;
+  box-sizing: border-box;
+  border: 2px solid #3b82f6;
+  border-radius: 9px;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+  pointer-events: none;
+}
+
+#acf-guide-ring[hidden] {
+  display: none !important;
+}
+
+#acf-guide {
+  position: fixed;
+  z-index: 45;
+  box-sizing: border-box;
+  width: 248px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 10px 30px rgba(0, 0, 0, 0.2);
+  font: 13px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+}
+
+#acf-guide[data-theme="dark"] {
+  background: #2b2b2b;
+  color: #f2f2f2;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+#acf-guide strong {
+  display: block;
+  font-size: 14px;
+}
+
+#acf-guide p {
+  margin: 4px 0 10px;
+}
+
+#acf-guide .acf-guide-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#acf-guide .acf-guide-count {
+  margin-right: auto;
+  font-size: 12px;
+  opacity: 0.5;
+}
+
+#acf-guide button {
+  all: unset;
+  cursor: pointer;
+}
+
+#acf-guide button:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+#acf-guide button.acf-guide-skip {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+#acf-guide button.acf-guide-next {
+  padding: 2px 12px;
+  border-radius: 7px;
+  background: #3b82f6;
+  color: #fff;
+}
+
+/* ---------- 悬停预览卡片 ---------- */
+#acf-card {
+  position: fixed;
+  z-index: 41;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 70px));
+  padding: 12px 14px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 14px;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  font: 13px/1.55 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+  pointer-events: none;
+}
+
+#acf-card[data-theme="dark"] {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #2b2b2b;
+  color: #f2f2f2;
+}
+
+#acf-card .acf-card-title,
+#acf-card .acf-card-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+#acf-card .acf-card-title {
+  -webkit-line-clamp: 2;
+  font-weight: 600;
+}
+
+#acf-card[data-mark] .acf-card-title::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--acf-mark);
+}
+
+#acf-card .acf-card-body {
+  -webkit-line-clamp: 3;
+  margin-top: 4px;
+  opacity: 0.6;
+}
+
+#acf-card .acf-card-tag {
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.5;
+}
+
+/* ---------- 只看图钉 ---------- */
+#acf-pinview {
+  position: fixed;
+  z-index: 39;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  color: #1d1d1f;
+  font: 15px/1.7 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+}
+
+#acf-pinview[data-theme="dark"] {
+  color: #ececec;
+}
+
+#acf-pinview[hidden] {
+  display: none !important;
+}
+
+/* 盖在上面时，指向原页面的按钮都收起来 */
+html[data-acf-pinview] :is(.acf-gutter, button.acf-pin, .acf-span, #acf-shelf, button#acf-follow, .acf-resize, button#acf-all, button#acf-load) {
+  display: none !important;
+}
+
+#acf-pinview .acf-pv-column {
+  box-sizing: border-box;
+  max-width: calc(var(--acf-column, 760px) + 96px);
+  margin: 0 auto;
+  padding: 0 48px 40px;
+}
+
+#acf-pinview .acf-pv-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0 10px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+  background: inherit;
+}
+
+#acf-pinview .acf-pv-count {
+  margin-right: auto;
+  font-size: 12px;
+  opacity: 0.55;
+}
+
+#acf-pinview .acf-pv-head button {
+  all: unset;
+  box-sizing: border-box;
+  padding: 2px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#acf-pinview .acf-pv-head button:hover,
+#acf-pinview .acf-pv-head button:focus-visible {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+#acf-pinview .acf-pv-notice {
+  margin: 6px 0 0;
+  font-size: 12px;
+  text-align: right;
+  opacity: 0.65;
+}
+
+#acf-pinview .acf-pv-item {
+  position: relative;
+  scroll-margin-top: 56px;
+  padding: 10px 0;
+}
+
+#acf-pinview .acf-pv-item[data-next] {
+  margin-top: 8px;
+  border-top: 1px dashed rgba(128, 128, 128, 0.4);
+  padding-top: 18px;
+}
+
+#acf-pinview .acf-pv-tools {
+  position: absolute;
+  top: 12px;
+  left: -34px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#acf-pinview .acf-pv-item[data-next] .acf-pv-tools {
+  top: 20px;
+}
+
+#acf-pinview .acf-pv-tools button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+#acf-pinview .acf-pv-tools button:hover,
+#acf-pinview .acf-pv-tools button:focus-visible {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+#acf-pinview .acf-pv-tools svg {
+  width: 15px !important;
+  height: 15px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#acf-pinview .acf-pv-pin svg {
+  fill: currentColor !important;
+}
+
+/* 网站常把标题、列表的默认样式清掉，这里补回来 */
+#acf-pinview .acf-pv-body {
+  overflow-wrap: anywhere;
+}
+
+#acf-pinview .acf-pv-body :is(h1, h2, h3, h4, h5, h6) {
+  margin: 6px 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+#acf-pinview .acf-pv-body :is(h1, h2) {
+  font-size: 20px;
+}
+
+#acf-pinview .acf-pv-body p {
+  margin: 6px 0;
+}
+
+#acf-pinview .acf-pv-body ul {
+  margin: 4px 0;
+  padding-left: 22px;
+  list-style: disc outside;
+}
+
+#acf-pinview .acf-pv-body ol {
+  margin: 4px 0;
+  padding-left: 22px;
+  list-style: decimal outside;
+}
+
+#acf-pinview .acf-pv-body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+#acf-pinview .acf-pv-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+#acf-pinview .acf-pv-body :not(pre) > code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.18);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+#acf-pinview .acf-pv-body a {
+  color: #3b82f6;
+  text-decoration: underline;
+}
+
+#acf-pinview .acf-pv-body strong,
+#acf-pinview .acf-pv-body b {
+  font-weight: 600;
+}
+
+#acf-pinview .acf-pv-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+#acf-pinview .acf-pv-missing {
+  opacity: 0.55;
+}
+
+/* 撤销 / 恢复后的小提示 */
+#acf-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  z-index: 44;
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(32, 32, 34, 0.92);
+  color: #fff;
+  font: 12px/18px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  pointer-events: none;
+}
+
+#acf-toast[hidden] {
+  display: none !important;
+}
+
+@media print {
+  button.acf-pin {
+    display: none !important;
+  }
+
+  [data-acf-prose] {
+    display: revert !important;
+  }
+
+  #acf-rail,
+  #acf-card,
+  #acf-palette,
+  #acf-all,
+  #acf-load,
+  #acf-toc,
+  #acf-shelf,
+  #acf-name,
+  #acf-follow,
+  #acf-guide,
+  #acf-guide-ring,
+  .acf-gutter,
+  .acf-span,
+  #acf-toast,
+  #acf-pinview,
+  #acf-only,
+  .acf-bar,
+  .acf-resize,
+  .acf-rowfold,
+  button.acf-btn {
+    display: none !important;
+  }
+}

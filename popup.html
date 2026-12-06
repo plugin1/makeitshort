@@ -1,0 +1,162 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  body { width: 340px; margin: 0; font: 13px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; }
+  .side { display: flex; align-items: center; gap: 8px; }
+  h1 { margin: 0; font-size: 15px; }
+  #version { font-size: 11px; opacity: 0.5; }
+  nav { display: flex; gap: 2px; margin: 0 16px; padding: 2px; border-radius: 9px; background: rgba(128, 128, 128, 0.16); }
+  nav button { flex: 1; padding: 4px 0; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  nav button[aria-selected="true"] { background: Canvas; font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
+  section { padding: 8px 16px 14px; }
+  [hidden] { display: none !important; }
+  h2 { margin: 12px 0 4px; font-size: 12px; font-weight: 600; opacity: 0.6; }
+  h2:first-child { margin-top: 4px; }
+  p { margin: 4px 0; }
+  .note { font-size: 11.5px; line-height: 1.45; opacity: 0.6; }
+  hr { border: 0; border-top: 1px solid rgba(128, 128, 128, 0.25); margin: 10px 0; }
+
+  label.row, .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+  label.row { cursor: pointer; }
+  input[type="checkbox"] { appearance: none; flex: none; position: relative; width: 32px; height: 19px; margin: 0; border-radius: 999px; background: rgba(128, 128, 128, 0.42); cursor: pointer; transition: background 0.15s; }
+  input[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
+  input[type="checkbox"]:checked { background: #3b82f6; }
+  input[type="checkbox"]:checked::before { transform: translateX(13px); }
+
+  #tab-saved { min-height: 140px; padding: 8px 10px 10px; }
+  .filters { display: flex; align-items: center; gap: 6px; padding: 0 6px 4px; }
+  #chips { display: flex; flex: 1; flex-wrap: wrap; gap: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 11px; background: transparent; color: inherit; font: 12px/20px system-ui, sans-serif; cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: transparent; background: rgba(128, 128, 128, 0.22); }
+  .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--mark); }
+  [data-color="red"] { --mark: #e5484d; }
+  [data-color="orange"] { --mark: #f59e0b; }
+  [data-color="green"] { --mark: #30a46c; }
+  [data-color="blue"] { --mark: #3b82f6; }
+  [data-color="purple"] { --mark: #8e4ec6; }
+  .pinmark { display: inline-flex; flex: none; }
+  .pinmark svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  #items { max-height: 380px; overflow-y: auto; }
+  #items button { display: grid; grid-template-columns: 14px 1fr; column-gap: 6px; width: 100%; padding: 5px 6px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #items button:hover, #items button:focus-visible { background: rgba(128, 128, 128, 0.14); }
+  #items .mark { display: flex; align-items: center; justify-content: center; height: 19px; }
+  #items .text, #items .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #items .where { grid-column: 2; font-size: 11px; opacity: 0.55; }
+  #items em { margin-right: 5px; font-style: normal; font-size: 11.5px; opacity: 0.55; }
+  #items .text .pinmark { margin-right: 4px; }
+  #saved-empty { margin: 18px 0; text-align: center; opacity: 0.6; }
+
+  .acf-export { position: relative; display: flex; flex: none; align-self: flex-start; }
+  .acf-export-btn { display: flex; align-items: center; justify-content: center; width: 26px; height: 22px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; opacity: 0.65; }
+  .acf-export-btn:hover, .acf-export-btn:focus-visible, .acf-export-btn[aria-expanded="true"] { background: rgba(128, 128, 128, 0.18); opacity: 1; }
+  .acf-export-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .acf-export-menu { position: absolute; top: 100%; right: 0; z-index: 2; padding: 4px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 9px; background: Canvas; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
+  .acf-export-menu button { display: block; width: 100%; padding: 3px 10px; border: 0; border-radius: 6px; background: transparent; color: CanvasText; font: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
+  .acf-export-menu button:hover, .acf-export-menu button:focus-visible { background: rgba(128, 128, 128, 0.18); }
+  #saved-status:empty { display: none; }
+
+  kbd { padding: 0 5px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 5px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+
+  button.wide, button.small { border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  button.wide { width: 100%; padding: 5px; margin-top: 4px; }
+  button.small { padding: 1px 9px; font-size: 12px; }
+  textarea { box-sizing: border-box; width: 100%; height: 120px; margin-top: 8px; font: 11px/1.4 ui-monospace, monospace; }
+  #status:empty, #guide-status:empty, #codex-status:empty { display: none; }
+  #update { margin: 0 16px 8px; padding: 4px 0; border-radius: 8px; background: rgba(245, 158, 11, 0.18); opacity: 1; font-size: 12px; }
+
+  .when { margin-left: auto; font-size: 12px; opacity: 0.65; }
+  .line.note { min-height: 26px; }
+  .center { text-align: center; }
+  .pair { display: flex; gap: 8px; }
+  .add { display: flex; gap: 6px; margin: 6px 0; }
+  .add input { min-width: 0; padding: 3px 6px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 8px; background: transparent; color: inherit; font: 12px system-ui, sans-serif; }
+  .add input[type="date"] { flex: 1.4; }
+  .add input[type="time"] { flex: 1; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; }
+  li button { border: 0; background: transparent; color: inherit; cursor: pointer; opacity: 0.55; }
+  a { color: #3b82f6; }
+</style>
+</head>
+<body>
+  <header><h1>长话短收</h1><span class="side"><button type="button" class="small" id="open-library">收藏库</button><button type="button" class="small" id="replay-guide">重看引导</button><span id="version"></span></span></header>
+  <p id="update" class="note center" hidden>有新版 <span id="update-version"></span> · <a id="update-link" target="_blank" rel="noreferrer">去下载</a></p>
+  <p id="guide-status" class="note center" role="status"></p>
+  <nav role="tablist">
+    <button type="button" role="tab" data-tab="saved" aria-selected="true">全部对话</button>
+    <button type="button" role="tab" data-tab="switches" aria-selected="false">功能开关</button>
+    <button type="button" role="tab" data-tab="help" aria-selected="false">快捷操作</button>
+    <button type="button" role="tab" data-tab="codex" aria-selected="false">重置提醒</button>
+  </nav>
+
+  <section id="tab-saved" role="tabpanel">
+    <div class="filters"><div id="chips"></div><span id="export"></span></div>
+    <div id="items"></div>
+    <p id="saved-empty" hidden>暂无收藏</p>
+    <p id="saved-status" class="note center" role="status"></p>
+  </section>
+
+  <section id="tab-switches" role="tabpanel" hidden>
+    <label class="row" title="左侧刻度条：悬停预览，点击跳转">提问索引<input type="checkbox" data-key="rail"></label>
+    <label class="row" title="长回复右侧的小标题，点圆点放到右上角">回复目录<input type="checkbox" data-key="toc"></label>
+    <label class="row" title="拖动对话栏两侧的竖线">宽度调节<input type="checkbox" data-key="width"></label>
+    <label class="row" title="回复末尾和长回复左侧的收起键">就地收起<input type="checkbox" data-key="rowFold"></label>
+    <label class="row" title="提问左侧的圆圈，标过的列在右上角">彩色标记<input type="checkbox" data-key="dot"></label>
+    <label class="row" title="代码块、表格、图片、写作块等单独收起，超过一行的提问也可折叠">长段折叠<input type="checkbox" data-key="blocks"></label>
+    <label class="row" title="钉住的段落和板块，收起回复时也留着，并列在右上角">图钉保留<input type="checkbox" data-key="pin"></label>
+    <label class="row" title="发出新提问后停在正在看的位置，不跳到底部">发送不跳<input type="checkbox" data-key="stay"></label>
+    <label class="row" title="收起后在提问左边显示回复开头">首句预览<input type="checkbox" data-key="lead"></label>
+    <label class="row" title="刷新后保持收起；关闭会清除记录">状态记忆<input type="checkbox" data-key="remember"></label>
+    <label class="row" id="row-update" title="每天向 GitHub 查一次版本号，不发送任何内容" hidden>新版提醒<input type="checkbox" data-key="update"></label>
+    <hr>
+    <button type="button" class="wide" id="diagnose">复制 Bug 诊断信息</button>
+    <p class="note center">反馈问题时附上，不含对话内容</p>
+    <p id="status" class="note center" role="status"></p>
+    <textarea id="report" readonly hidden></textarea>
+  </section>
+
+  <section id="tab-help" role="tabpanel" hidden>
+    <div id="shortcuts"></div>
+    <div class="line"><span>撤销操作</span><span><kbd class="undo">⌘Z</kbd></span></div>
+    <div class="line"><span>恢复操作</span><span><kbd class="redo">⇧⌘Z</kbd></span></div>
+    <div class="line"><span>钉住内容</span><span>点左侧小图钉</span></div>
+    <div class="line"><span>钉小标题</span><span>选中几个字</span></div>
+    <div class="line"><span>钉住选段</span><span>选中一大段</span></div>
+    <div class="line"><span>只看图钉</span><span>导航下方图钉</span></div>
+    <div class="line"><span>更换颜色</span><span>连点两下圆圈</span></div>
+    <div class="line"><span>取消标记</span><span>过会儿点圆圈</span></div>
+    <div class="line"><span>两侧同调</span><span><kbd class="alt">⌥</kbd> 拖竖线</span></div>
+    <div class="line"><span>还原宽度</span><span>双击竖线</span></div>
+    <hr>
+    <button type="button" class="wide" id="edit-shortcuts">修改快捷键</button>
+  </section>
+
+  <section id="tab-codex" role="tabpanel" hidden>
+    <h2>Codex 官方</h2>
+    <div class="line"><span>官方重置</span><span class="when" id="latest-regular"></span><input type="checkbox" data-codex="regular" aria-label="官方重置提醒"></div>
+    <div class="line"><span>官方发券</span><span class="when" id="latest-banked"></span><input type="checkbox" data-codex="banked" aria-label="官方发券提醒"></div>
+    <div class="line note"><span id="checked"></span><button type="button" class="small" id="check" hidden>立即检查</button></div>
+    <p class="note">数据来自 <a href="https://codex-resets.com" target="_blank" rel="noreferrer">Codex Resets</a>（第三方）</p>
+    <hr>
+    <h2>我的重置券</h2>
+    <div class="add">
+      <input type="date" id="coupon-date" aria-label="过期日期">
+      <input type="time" id="coupon-time" aria-label="过期时刻">
+      <button type="button" class="small" id="coupon-add">添加</button>
+    </div>
+    <ul id="coupons"></ul>
+    <p class="note">到期前 3 天、1 天提醒</p>
+    <p id="codex-status" class="note" role="status"></p>
+  </section>
+
+  <script src="repo.js"></script>
+  <script src="sites.js"></script>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

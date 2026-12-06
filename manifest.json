@@ -1,0 +1,86 @@
+{
+  "manifest_version": 3,
+  "name": "长话短收",
+  "version": "2.7.2",
+  "description": "收起长回复、好内容加精、检索用目录……适用于 ChatGPT、Claude、Gemini 等AI对话网页。",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*",
+        "https://chat.deepseek.com/*",
+        "https://www.kimi.com/*",
+        "https://kimi.com/*",
+        "https://www.kimi.ai/*",
+        "https://kimi.moonshot.cn/*",
+        "https://www.doubao.com/*",
+        "https://www.qianwen.com/*",
+        "https://qianwen.com/*",
+        "https://chat.qwen.ai/*",
+        "https://yuanbao.tencent.com/*",
+        "https://grok.com/*",
+        "https://chatglm.cn/*"
+      ],
+      "js": [
+        "sites.js",
+        "shared.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "长话短收",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "prev-prompt": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "上一问"
+    },
+    "next-prompt": {
+      "suggested_key": {
+        "default": "Alt+Shift+J"
+      },
+      "description": "下一问"
+    },
+    "toggle-reply": {
+      "suggested_key": {
+        "default": "Alt+Shift+H"
+      },
+      "description": "收起 / 展开当前回复"
+    }
+  },
+  "optional_permissions": [
+    "alarms",
+    "notifications"
+  ],
+  "optional_host_permissions": [
+    "https://codex-resets.com/*"
+  ]
+}
