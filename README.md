@@ -4,7 +4,7 @@
 
 支持 ChatGPT、Claude、Gemini 等 11 个对话网站 · 内容只存在你的浏览器里 · GPL-3.0
 
-> **怎么找到它**：GitHub 搜 `makeitshort`，认准中文名「长话短收」+ 作者 [plugin1](https://github.com/plugin1)，有用点个 Star。
+> **怎么找到它**：GitHub 搜 `makeitshort`，认准中文名「长话短收」+ 作者 [plugin1](https://github.com/plugin1)，求Star！！！
 
 ![收起一条回复](docs/fold.gif)
 
@@ -183,7 +183,7 @@
 
 ## 觉得有用
 
-点一下页面右上角的 **Star**，就是最好的支持。GitHub 搜 `makeitshort`，认准中文名「长话短收」+ 作者 plugin1。
+求 Star！！！点一下页面右上角的 **Star**，就是最好的支持。GitHub 搜 `makeitshort`，认准中文名「长话短收」+ 作者 plugin1。
 
 ## 许可与致谢
 
