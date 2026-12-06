@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// 部分网站的选择器参考自 Ophel（https://github.com/urzeye/ophel，GPL-3.0-only）。
+// 部分网站的选择器参考自 Ophel（https://github.com/urzeye/ophel，© urzeye，GPL-3.0-only）。
 //
 // 每个网站一条配置。网站改版导致按钮不出现时，通常只需要改这里的选择器。
 //

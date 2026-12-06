@@ -182,4 +182,4 @@
 
 本项目以 [GPL-3.0-only](./LICENSE) 发布。
 
-部分网站的页面选择器参考自 [Ophel](https://github.com/urzeye/ophel)（GPL-3.0-only）。
+部分网站的页面选择器参考自 [Ophel](https://github.com/urzeye/ophel)（© urzeye，GPL-3.0-only）。
