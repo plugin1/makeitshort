@@ -1,21 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
-(() => {
+globalThis.ACF_I18N.ready(() => {
   'use strict';
+  const T = globalThis.ACF_I18N.t;
 
   const site = globalThis.ACF_SITES.find((s) => s.hosts.includes(location.hostname));
   if (!site) return;
 
   const BTN_SIZE = 26;
   const DOT_SIZE = 22;
+  const TODO_GAP = 6; // 清单按钮和提问右缘的间距
   const PILL_HEIGHT = 22;
   const LEAD_LINE = 20; // 回复开头的行高
   const LEAD_MIN = 96; // 左边空位窄过这个就不写回复开头
-  const PILL_FULL = '回复已收起 · 点击展开';
-  const PILL_SHORT = '已收起';
+  const PILL_FULL = T('回复已收起 · 点击展开');
+  const PILL_SHORT = T('已收起');
   const SHARED = globalThis.ACF_SHARED;
   const { MARK_COLORS, KIND_NAMES, NEW_CHAT, colorCode, webPage, exportHTML, exportText, copyRich, saveFile, exportMenu, closeExport } = SHARED;
   const STORE_PREFIX = `mark:${location.hostname}`;
   const BTN_GAP = 6;
+  const FOLLOW_SIZE = 26; // 跟着走的对勾和标点的边长，和 content.css 里的 #acf-follow、.acf-fdot 一致
+  const FOLLOW_GAP = 4;
   const TOP_OFFSET = 72; // 跳转后提问距离顶部的距离，避开网站顶栏
   const COMPOSER = 'textarea, [contenteditable="true"]';
   const SKIP_TEXT = [
@@ -27,7 +31,7 @@
   const MIN_WIDTH = 420; // 拖动时对话栏最窄
   const THINKING = /^(思考了|思考用时|思考用時|思考时间|思考時間|已思考|已深度思考|Thought for|Reasoned for|Thought about)/i;
   const HIDDEN_TEXT = '.sr-only, .cdk-visually-hidden, .visually-hidden, style, script';
-  const OURS = '.acf-btn, .acf-rowfold, .acf-resize, #acf-all, #acf-only, #acf-load, #acf-pinview, .acf-gutter, .acf-pin, .acf-span, #acf-follow, #acf-guide, #acf-guide-ring, .acf-bar, #acf-rail, #acf-card, #acf-palette, #acf-toc, #acf-shelf, #acf-name';
+  const OURS = '.acf-btn, .acf-rowfold, .acf-resize, #acf-all, #acf-only, #acf-load, #acf-pinview, .acf-gutter, .acf-pin, .acf-span, #acf-follow, .acf-fdot, #acf-guide, #acf-guide-ring, .acf-bar, #acf-rail, #acf-card, #acf-palette, #acf-toc, #acf-shelf, #acf-name, #acf-todo';
   const NOTE_PREFIX = 'note:';
   const GUIDE_KEY = 'guide'; // 看过引导就记一下
   const SNAP_PREFIX = 'snap:'; // 标记过的内容存一份（导出用）
@@ -58,7 +62,11 @@
   const isChecked = (el) => Boolean(el.checked) || el.getAttribute('aria-checked') === 'true' || el.dataset.state === 'checked';
 
   // 弹出面板里的开关
-  const settings = { rail: true, width: true, rowFold: true, dot: true, blocks: true, pin: true, stay: true, lead: true, remember: true, toc: true };
+  const SHORTCUTS_KEY = 'shortcuts';
+  let shortcuts = { ...SHARED.SHORTCUT_DEFAULTS }; // 命令名 -> "Alt+Shift+KeyK"，面板里可改
+  const settings = { rail: true, width: true, rowFold: true, dot: true, blocks: true, pin: true, stay: true, lead: true, remember: true, toc: true, blank: true, side: 'right' };
+  // 按键放哪一侧：right（默认）时板块旁的按键在正文右边、刻度条在右、目录在左；left 时反过来。提问行的按键始终在提问左边
+  const onRight = () => settings.side !== 'left';
   const foldedBlocks = new Set(); // `轮次 key|类型序号` 或 `轮次 key|prompt`
   const snapSigs = new Map(); // 网站名 + 标记 key -> 已存内容的指纹
   let blockCache = new Map(); // 轮次 key -> 板块列表，每次同步清一遍
@@ -515,7 +523,7 @@
     if (redo) step.redo();
     else step.undo();
     (redo ? undoStack : redoStack).push(step);
-    say(redo ? '已恢复' : '已撤销');
+    say(redo ? T('已恢复') : T('已撤销'));
   });
 
   function toggle(key) {
@@ -738,7 +746,7 @@
   }
 
   // 选一个不会把按钮和提示裁掉的父级来挂它们。裁剪的那层可能隔了好几级，所以一直查到滚动区域为止
-  function findHost(bubble, needLeft, needBottom) {
+  function findHost(bubble, needLeft, needBottom, needRight = 0) {
     let host = null;
     let last = bubble.parentElement;
     for (let p = last; p && p !== document.documentElement; p = p.parentElement) {
@@ -750,7 +758,7 @@
       if (p === scroller || (scrolls && p.scrollHeight > p.clientHeight + 4)) break;
       if (!clips) continue;
       const rect = p.getBoundingClientRect();
-      if (needLeft < rect.left || needBottom > rect.bottom) host = null; // 挂到它外面去
+      if (needLeft < rect.left || needBottom > rect.bottom || (needRight && needRight > rect.right)) host = null; // 挂到它外面去
     }
     return host || last;
   }
@@ -773,8 +781,47 @@
       '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>';
     const dot = createButton('acf-btn acf-dot', (b) => onDotClick(b));
     const pill = createButton('acf-btn acf-pill', (b) => toggle(b.dataset.acfKey));
-    pill.setAttribute('aria-label', '展开回复');
-    return { fold, dot, pill };
+    pill.setAttribute('aria-label', T('展开回复'));
+    // 图钉钉着一张菜单纸：把这条提问钉成清单，对着原话检查回答
+    const todo = createButton('acf-btn acf-todo', (b) => pinTodo(b.dataset.acfKey));
+    todo.innerHTML = globalThis.ACF_TODO_ICON || '';
+    return { fold, dot, pill, todo };
+  }
+
+  // 提问清单：每条有文字的提问旁都有这个按钮（和圆点一样），点了这条才进清单；没钉过也不占任何存储
+  const promptTextOf = (bubble) => (bubble.innerText || bubble.textContent || '').replace(/\r/g, '').trim();
+  function worthTodo(turn, bubble) {
+    if (!globalThis.ACF_TODO || !globalThis.ACF_SPLIT) return false;
+    // 输入框、正在编辑的提问：能打字的地方不出这个按钮
+    if (bubble.closest(COMPOSER) || bubble.querySelector(COMPOSER) || turn.el.querySelector(COMPOSER)) return false;
+    // 只给你自己发的提问：回复里的东西（“写作”之类的卡片、代码块、表格）不出，哪怕网站给它们打了提问的标记
+    if (turn.el.closest(site.assistant) || turn.el.querySelector(site.assistant)) return false;
+    if (targets.some((t) => !t.prompt && t.el.isConnected && (t.el.contains(bubble) || bubble.contains(t.el)))) return false;
+    if (globalThis.ACF_TODO.has(turn.key)) return true;
+    return /\S/.test(bubble.textContent || ''); // 只有图片、文件的提问没有话可钉
+  }
+  function pinTodo(key) {
+    const turn = turns.find((t) => t.key === key);
+    if (!turn || !globalThis.ACF_TODO) return;
+    if (orphaned()) return sayStale();
+    const bubble = findBubble(turn.el);
+    globalThis.ACF_TODO.toggle({ key, text: promptTextOf(bubble), rect: bubbleBox(turn, bubble) });
+  }
+  // 提问气泡的位置；按钮放在右边时，右缘算到按钮外面，面板就不会盖住它
+  function bubbleBox(turn, bubble) {
+    const r = bubble.getBoundingClientRect();
+    const btn = controls.get(turn.el)?.todo;
+    let right = r.right;
+    if (btn?.isConnected) {
+      const t = btn.getBoundingClientRect();
+      if (t.left >= r.right - 1) right = Math.max(right, t.right);
+    }
+    // inner：气泡里文字实际排版的宽度（去掉内边距）；font：气泡里文字的字体，面板照着用，换行才和网页里一样
+    const cs = getComputedStyle(bubble);
+    const px = (v) => parseFloat(v) || 0;
+    const inner = Math.max(0, r.width - px(cs.paddingLeft) - px(cs.paddingRight) - px(cs.borderLeftWidth) - px(cs.borderRightWidth));
+    const font = { size: px(cs.fontSize), line: cs.lineHeight, family: cs.fontFamily, spacing: cs.letterSpacing };
+    return { left: r.left, right, top: r.top, width: r.width, inner, font };
   }
 
   // 把元素放到指定的屏幕坐标（换算成相对父级的位置）
@@ -928,7 +975,7 @@
     const text = out.replace(/\s+/g, ' ').trim();
     if (text) return text.slice(0, 160);
     const pictured = turn.hasMedia || turn.replies.some((r) => r.matches('img, video, canvas') || r.querySelector('img, video, canvas'));
-    return pictured ? '（图片回复）' : '';
+    return pictured ? T('（图片回复）') : '';
   }
 
   // lead 非空表示显示的是回复开头：占满 width，最多 lines 行，超出用省略号
@@ -1007,15 +1054,16 @@
 
   function placeButtons() {
     const live = new Set();
+    const rightLimit = viewRight(viewport());
     for (const turn of turns) {
       let set = controls.get(turn.el);
       if (!set) {
         set = createControls();
         controls.set(turn.el, set);
       }
-      const { fold, dot, pill } = set;
+      const { fold, dot, pill, todo } = set;
       if (resting.has(turn)) {
-        for (const el of [fold, dot, pill]) if (el.isConnected) live.add(el);
+        for (const el of [fold, dot, pill, todo]) if (el?.isConnected) live.add(el);
         continue;
       }
       const isCollapsed = collapsed.has(turn.key);
@@ -1032,23 +1080,45 @@
       setAttr(dot, 'data-acf-key', turn.key);
       if (color) setAttr(dot, 'data-mark', color);
       else dot.removeAttribute('data-mark');
-      const hint = color ? '连点换色，隔会儿点取消' : '标红';
+      const hint = color ? T('连点换色，隔会儿点取消') : T('标红');
       setAttr(dot, 'title', hint);
       setAttr(dot, 'aria-label', hint);
       placeAt(dot, host, dotX, y + (BTN_SIZE - DOT_SIZE) / 2);
       live.add(dot);
 
+      let leftmost = dotX; // 提问左边这一排按键最靠左的位置，收起后的开头预览要让开
+      if (settings.todo !== false && todo && worthTodo(turn, bubble)) {
+        // 清单按钮优先放在提问右边（顺手）；右边没位置（提问贴着滚动区右缘）就退回圆点左边
+        let todoX = b.right + TODO_GAP;
+        if (todoX + DOT_SIZE > rightLimit - 2) {
+          todoX = dotX - DOT_SIZE - 2;
+          if (todoX < 2) todoX = -1; // 两边都放不下，这一条先不出按钮
+          else leftmost = todoX;
+        }
+        if (todoX >= 0) {
+          const on = globalThis.ACF_TODO.has(turn.key);
+          setAttr(todo, 'data-acf-key', turn.key);
+          setAttr(todo, 'data-on', String(on));
+          setAttr(todo, 'data-theme', isDarkTheme(bubble) ? 'dark' : 'light');
+          const label = on ? T('取消这条提问的清单') : T('钉成清单，对着原话检查');
+          setAttr(todo, 'title', label);
+          setAttr(todo, 'aria-label', label);
+          placeAt(todo, findHost(bubble, todoX, y + BTN_SIZE, todoX + DOT_SIZE), todoX, y + (BTN_SIZE - DOT_SIZE) / 2);
+          live.add(todo);
+        }
+      }
+
       if (canFold) {
         setAttr(fold, 'data-acf-key', turn.key);
         setAttr(fold, 'aria-expanded', String(!isCollapsed));
-        setAttr(fold, 'aria-label', isCollapsed ? '展开回复' : '收起回复');
-        setAttr(fold, 'title', isCollapsed ? '展开回复' : '收起回复');
+        setAttr(fold, 'aria-label', isCollapsed ? T('展开回复') : T('收起回复'));
+        setAttr(fold, 'title', isCollapsed ? T('展开回复') : T('收起回复'));
         placeAt(fold, host, x, y);
         live.add(fold);
       }
       if (isCollapsed) {
         setAttr(pill, 'data-acf-key', turn.key);
-        placePill(turn, pill, bubble, b, dotX, y, canFold ? x : dotX);
+        placePill(turn, pill, bubble, b, leftmost, y, canFold ? x : dotX);
         live.add(pill);
       }
       resizeObserver.observe(bubble);
@@ -1157,7 +1227,7 @@
       if (btn.previousElementSibling !== slot) slot.after(btn);
 
       const isCollapsed = collapsed.has(turn.key);
-      const label = isCollapsed ? '展开回复' : '收起这条回复';
+      const label = isCollapsed ? T('展开回复') : T('收起这条回复');
       setAttr(btn, 'data-acf-key', turn.key);
       setAttr(btn, 'aria-expanded', String(!isCollapsed));
       setAttr(btn, 'aria-label', label);
@@ -1367,12 +1437,17 @@
   }
 
   // anchor 往上的所有限宽元素，从里到外
-  function columnChain(anchor) {
+  function columnChain(anchor, own = false) {
     const chain = [];
     for (let el = anchor.parentElement; el && el !== document.body; el = el.parentElement) {
       if (el === scroller || el === document.documentElement || el.tagName === 'MAIN') break;
       const width = nativeColumnWidth(el);
       if (width) chain.push({ el, width });
+    }
+    // Gemini：外层全是整屏宽，每个提问、段落、列表自己居中限宽——这时锚点自己就是那一栏
+    if (own && !chain.length && anchor !== scroller && anchor !== document.body) {
+      const width = nativeColumnWidth(anchor);
+      if (width) chain.push({ el: anchor, width });
     }
     return chain;
   }
@@ -1395,7 +1470,7 @@
         if (!knownMedia.has(reply)) anchors.push(reply.querySelector('p, li, pre, h1, h2, h3, h4, table') || reply);
       }
       for (const anchor of anchors) {
-        const chain = columnChain(anchor);
+        const chain = columnChain(anchor, true);
         if (!chain.length) continue;
         chains.push(chain);
         column ||= mainColumn(chain);
@@ -1420,6 +1495,16 @@
         const main = mainColumn(chain).el;
         for (const { el } of chain) if (el !== main && !roles.has(el)) roles.set(el, 'fill');
         roles.set(main, 'main');
+      }
+      // 每个段落自己限宽的网站：同一个父级下宽度一样的兄弟（别的段落、列表、代码块）一起调
+      for (const [el, role] of [...roles]) {
+        if (role !== 'main' || !el.parentElement) continue;
+        const width = nativeColumnWidth(el);
+        for (const sib of el.parentElement.children) {
+          if (sib === el || roles.has(sib) || sib.matches(OURS)) continue;
+          const w = nativeColumnWidth(sib);
+          if (w && Math.abs(w - width) <= 2) roles.set(sib, 'main');
+        }
       }
       for (const [el, role] of roles) {
         if (role !== 'main') continue;
@@ -1450,10 +1535,10 @@
     handle.className = 'acf-resize';
     handle.dataset.side = side;
     handle.hidden = true;
-    handle.title = `拖动\n${isMac ? '按住⌥拖动' : '按住 Alt 拖动'}：可移动两边\n双击：还原`;
+    handle.title = T(isMac ? '拖动\n按住⌥再拖：两边一起调\n双击：还原' : '拖动\n按住 Alt 再拖：两边一起调\n双击：还原');
     handle.setAttribute('role', 'separator');
     handle.setAttribute('aria-orientation', 'vertical');
-    handle.setAttribute('aria-label', '调整对话宽度');
+    handle.setAttribute('aria-label', T('调整对话宽度'));
     document.documentElement.append(handle);
 
     handle.addEventListener('pointerdown', (e) => {
@@ -1582,7 +1667,7 @@
   palette.id = 'acf-palette';
   palette.hidden = true;
   palette.setAttribute('role', 'menu');
-  for (const [value, label] of [...MARK_COLORS, ['', '取消标记']]) {
+  for (const [value, label] of [...MARK_COLORS.map(([v, l]) => [v, T(l)]), ['', T('取消标记')]]) {
     const swatch = document.createElement('button');
     swatch.type = 'button';
     swatch.setAttribute('role', 'menuitem');
@@ -1675,7 +1760,7 @@
   // 扩展被重新加载或更新后，旧页面里的脚本还在，但什么都存不进去了
   const bootId = globalThis.chrome?.runtime?.id;
   const orphaned = () => Boolean(bootId) && !globalThis.chrome?.runtime?.id;
-  const sayStale = () => say('请刷新后再试', 3200);
+  const sayStale = () => say(T('请刷新后再试'), 3200);
 
   function setMark(key, color) {
     const id = location.hostname + key;
@@ -1753,7 +1838,7 @@
       const better = old && !generic && (!old.c || old.c === site.name);
       if (old && !better) continue;
       const note = {
-        s: block ? blockSummary(block) : (turn.text || '（图片或附件）').slice(0, 80),
+        s: block ? blockSummary(block) : (turn.text || T('（图片或附件）')).slice(0, 80),
         c: title,
         u: location.origin + location.pathname + location.search,
         t: old?.t || Date.now(),
@@ -1782,7 +1867,9 @@
   document.addEventListener(
     'pointerdown',
     (e) => {
-      if (palette.contains(e.target) || (e.target instanceof Element && e.target.closest('.acf-dot, .acf-gdot, .acf-shelf-dot'))) return;
+      if (palette.contains(e.target) || (e.target instanceof Element && e.target.closest('.acf-dot, .acf-gdot, .acf-shelf-dot, .acf-fdot'))) return;
+      // 清单面板（影子 DOM）里的标色圆点：事件到这里已经被改成面板本身，要看真正点到的是谁
+      if (e.target?.id === 'acf-todo' && e.composedPath?.()[0]?.closest?.('.dot')) return;
       closePalette();
     },
     true
@@ -1792,6 +1879,7 @@
   function applySettings(value) {
     Object.assign(settings, value);
     document.documentElement.toggleAttribute('data-acf-nodot', !settings.dot);
+    document.documentElement.setAttribute('data-acf-side', onRight() ? 'right' : 'left');
     if (!settings.dot) closePalette();
     if (!settings.stay) releaseHold();
   }
@@ -1813,6 +1901,7 @@
   function loadStored() {
     storage?.get(null, (all = {}) => {
       applySettings(all[SETTINGS_KEY]);
+      shortcuts = SHARED.shortcutsOf(all[SHORTCUTS_KEY]);
       for (const [name, value] of Object.entries(all)) {
         if (name.startsWith(STORE_PREFIX + '/')) marks.set(name.slice(STORE_PREFIX.length), value);
         if (name.startsWith('mark:')) allMarks.set(name.slice(5), value);
@@ -1842,6 +1931,7 @@
           applySettings(change.newValue);
           if (settings.remember && !remembered) saveFolds();
         }
+        if (name === SHORTCUTS_KEY) shortcuts = SHARED.shortcutsOf(change.newValue);
         if (name === WIDTH_KEY && !drag) widthPref = change.newValue || null;
         // 在别的页面看完了，或在面板里点了“重看引导”
         if (name === GUIDE_KEY) {
@@ -1913,6 +2003,12 @@
     return { top: 0, bottom: innerHeight, height: innerHeight, left };
   }
 
+  // 滚动区的右边（滚动条内侧）
+  function viewRight(view) {
+    const framed = scroller && scroller !== document.scrollingElement;
+    return framed ? view.left + scroller.clientWidth : document.documentElement.clientWidth;
+  }
+
   function atBottom() {
     if (getComputedStyle(scroller).flexDirection === 'column-reverse') return scroller.scrollTop >= -4;
     return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 4;
@@ -1924,7 +2020,7 @@
 
   const rail = document.createElement('nav');
   rail.id = 'acf-rail';
-  rail.setAttribute('aria-label', '对话导航');
+  rail.setAttribute('aria-label', T('对话导航'));
   rail.hidden = true;
   const card = document.createElement('div');
   card.id = 'acf-card';
@@ -1935,7 +2031,7 @@
   cardBody.className = 'acf-card-body';
   const cardTag = document.createElement('div');
   cardTag.className = 'acf-card-tag';
-  cardTag.textContent = '回复已收起';
+  cardTag.textContent = T('回复已收起');
   card.append(cardTitle, cardBody, cardTag);
   document.documentElement.append(rail, card);
 
@@ -1974,7 +2070,9 @@
     if (icon) setAttr(btn.querySelector('path'), 'd', icon);
     setAttr(btn, 'data-theme', theme);
     // 没有导航条时放在它本该在的位置
-    const left = rail.hidden ? Math.max(4, Math.round(viewport().left) + 8) + 6 : rail.getBoundingClientRect().left - 5;
+    const left = onRight()
+      ? (rail.hidden ? viewRight(viewport()) - 8 - 30 : rail.getBoundingClientRect().right - 19)
+      : rail.hidden ? Math.max(4, Math.round(viewport().left) + 8) + 6 : rail.getBoundingClientRect().left - 5;
     setStyle(btn, 'left', `${Math.round(left)}px`);
     setStyle(btn, 'top', `${Math.round(Math.max(8, top))}px`);
   }
@@ -1989,7 +2087,7 @@
       if (visible) y -= 28;
     };
     const viewing = !pinView.hidden;
-    const label = viewing ? '退出只看图钉' : '只看图钉';
+    const label = viewing ? T('退出只看图钉') : T('只看图钉');
     // 图钉在短线下面
     if (show) showRailButton(onlyButton, settings.pin, label, '', rail.getBoundingClientRect().bottom + 6);
     else {
@@ -2000,11 +2098,11 @@
       showRailButton(onlyButton, alone, label, '', area.top + area.height / 2, theme);
     }
     setAttr(onlyButton, 'aria-pressed', String(viewing));
-    place(allButton, show, folded ? '展开全部回复' : '收起全部回复', folded ? UNFOLD_ICON : FOLD_ICON);
+    place(allButton, show, folded ? T('展开全部回复') : T('收起全部回复'), folded ? UNFOLD_ICON : FOLD_ICON);
     setAttr(allButton, 'aria-pressed', String(folded));
     // 只渲染附近消息的网站，才需要“载入全部”
     const needLoad = Boolean(show && site.virtual && completePath !== location.pathname);
-    place(loadButton, needLoad || loading, loading ? '正在载入，点一下停止' : '载入全部提问', LOAD_ICON);
+    place(loadButton, needLoad || loading, loading ? T('正在载入，点一下停止') : T('载入全部提问'), LOAD_ICON);
     loadButton.toggleAttribute('data-busy', loading);
   }
 
@@ -2100,14 +2198,14 @@
     const current = turns.map((t) => ({
       key: t.key,
       id: t.id,
-      text: t.text || '（图片或附件）',
+      text: t.text || T('（图片或附件）'),
       reply:
         t.replies
           .filter((r) => !knownMedia.has(r))
           .map((r) => textOf(r, 200))
           .join(' ')
           .trim()
-          .slice(0, 200) || (t.hasMedia ? '（图片回复）' : ''),
+          .slice(0, 200) || (t.hasMedia ? T('（图片回复）') : ''),
       hasReply: t.replies.length > 0,
       pos: offsetOf(t.el),
     }));
@@ -2249,7 +2347,13 @@
       setAttr(card, 'data-theme', theme);
     }
     const view = viewport();
-    setStyle(rail, 'left', `${Math.max(4, Math.round(view.left) + 8)}px`);
+    if (onRight()) {
+      setStyle(rail, 'left', '');
+      setStyle(rail, 'right', `${Math.max(4, Math.round(document.documentElement.clientWidth - viewRight(view)) + 8)}px`);
+    } else {
+      setStyle(rail, 'right', '');
+      setStyle(rail, 'left', `${Math.max(4, Math.round(view.left) + 8)}px`);
+    }
     setStyle(rail, 'top', `${Math.round(view.top + view.height / 2)}px`);
     setStyle(rail, 'maxHeight', `${Math.round(view.height * 0.7 - 64)}px`); // 下面给图钉留出位置
   }
@@ -2271,12 +2375,13 @@
     const color = marks.get(entry.key);
     if (color) card.setAttribute('data-mark', color);
     else card.removeAttribute('data-mark');
-    cardBody.textContent = entry.reply || '（暂无回复内容）';
+    cardBody.textContent = entry.reply || T('（暂无回复内容）');
     cardTag.hidden = !collapsed.has(entry.key);
     card.hidden = false;
     const t = tick.getBoundingClientRect();
     const top = t.top + t.height / 2 - card.offsetHeight / 2;
-    card.style.left = `${Math.round(rail.getBoundingClientRect().right + 8)}px`;
+    const railBox = rail.getBoundingClientRect();
+    card.style.left = `${Math.round(onRight() ? Math.max(8, railBox.left - card.offsetWidth - 8) : railBox.right + 8)}px`;
     card.style.top = `${Math.round(Math.max(8, Math.min(top, innerHeight - card.offsetHeight - 8)))}px`;
   }
 
@@ -2345,7 +2450,7 @@
   const unpin = (e) => {
     if (e.target instanceof Node && rail.contains(e.target)) return;
     // 按扩展快捷键时的修饰键不算“自己在操作页面”
-    if (e.type === 'keydown' && (['Alt', 'Shift', 'Control', 'Meta'].includes(e.key) || (e.altKey && e.shiftKey))) return;
+    if (e.type === 'keydown' && (['Alt', 'Shift', 'Control', 'Meta'].includes(e.key) || Object.values(shortcuts).includes(SHARED.comboOf(e)))) return;
     pinnedKey = null;
     seekToken++;
   };
@@ -2771,6 +2876,15 @@
     return left;
   }
 
+  // 同样，正文栏的右边（右侧模式的图钉靠它对齐）
+  function columnRight(el) {
+    let right = el.getBoundingClientRect().right;
+    for (let p = el.parentElement; p?.closest('ul, ol'); p = p.parentElement) {
+      right = Math.max(right, p.getBoundingClientRect().right);
+    }
+    return right;
+  }
+
   const pinName = (key) => pinData.get(location.hostname + key)?.n || '';
 
   const turnOfPin = (key) => turns.find((t) => key.startsWith(`${t.key}|~`));
@@ -2860,9 +2974,10 @@
     }
     const view = viewport();
     const floor = Math.min(view.top + view.height, composerFloor(view));
-    const avoid = follow.hidden ? null : follow.getBoundingClientRect();
     const live = new Set();
-    const taken = new Set(); // 两个图钉落在同一处时，后一个往左挪
+    const right = onRight();
+    const edgeRight = viewRight(view);
+    const taken = new Set(); // 两个图钉落在同一处时，后一个往外挪（左侧模式往左，右侧模式往右）
     for (const unit of wanted) {
       if (!unit.el.isConnected) continue;
       let r = unit.el.getBoundingClientRect();
@@ -2880,20 +2995,20 @@
       }
       live.add(unit.key);
       const on = pins.has(unit.key);
-      const label = on ? '取下图钉' : '钉住：收起回复时保留';
+      const label = on ? T('取下图钉') : T('钉住：收起回复时保留');
       setAttr(button, 'data-acf-key', unit.key);
       setAttr(button, 'aria-pressed', String(on));
       setAttr(button, 'aria-label', label);
       setAttr(button, 'title', label);
       setAttr(button, 'data-theme', isDarkTheme(unit.el) ? 'dark' : 'light');
-      const edge = unit.range ? Math.min(columnLeft(unit.el), columnLeft(unit.end)) : columnLeft(unit.el);
-      let left = Math.max(2, edge - 27); // 和板块左边的图钉同一列
+      // 和板块旁边的图钉同一列
+      const edge = right
+        ? unit.range ? Math.max(columnRight(unit.el), columnRight(unit.end)) : columnRight(unit.el)
+        : unit.range ? Math.min(columnLeft(unit.el), columnLeft(unit.end)) : columnLeft(unit.el);
+      let left = right ? Math.min(edgeRight - 24, edge + 5) : Math.max(2, edge - 27);
       let top = Math.max(r.top + (Math.min(r.height, 28) - 22) / 2, view.top + TOP_OFFSET);
       if (unit.range) top = Math.min(top, r.bottom - 22);
-      if (avoid && left < avoid.right && left + 22 > avoid.left && top < avoid.bottom && top + 22 > avoid.top) {
-        left = Math.max(2, avoid.left - 24);
-      }
-      while (taken.has(`${Math.round(left)},${Math.round(top)}`) && left > 26) left -= 24;
+      while (taken.has(`${Math.round(left)},${Math.round(top)}`) && (right ? left < edgeRight - 50 : left > 26)) left += right ? 24 : -24;
       taken.add(`${Math.round(left)},${Math.round(top)}`);
       setStyle(button, 'left', `${Math.round(left)}px`);
       setStyle(button, 'top', `${Math.round(top)}px`);
@@ -2942,12 +3057,13 @@
     (e) => {
       if (!settings.pin || e.pointerType === 'touch' || !(e.target instanceof Element)) return;
       if (e.target.closest('.acf-pin')) return keepHover();
-      // 正往左边的图钉挪的时候不换、不收
+      // 正往旁边的图钉挪的时候不换、不收
       if (hoverUnit?.el.isConnected) {
         const r = hoverUnit.el.getBoundingClientRect();
-        if (e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6 && e.clientX < r.left && e.clientX >= columnLeft(hoverUnit.el) - 48) {
-          return keepHover();
-        }
+        const toward = onRight()
+          ? e.clientX > r.right && e.clientX <= columnRight(hoverUnit.el) + 48
+          : e.clientX < r.left && e.clientX >= columnLeft(hoverUnit.el) - 48;
+        if (e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6 && toward) return keepHover();
       }
       for (const turn of turns) {
         if (collapsed.has(turn.key)) continue;
@@ -3020,10 +3136,10 @@
   }
 
   function barText({ kind, code, label, inner, items }) {
-    let size = kind === 'list' ? ` · ${items} 项` : '';
-    if (code) size = ` · ${codeText(inner).split('\n').length} 行`;
-    if (kind === 'table' && inner.rows) size = ` · ${inner.rows.length} 行`;
-    return `▸ ${label}${size} · 已折叠，点击展开`;
+    let size = kind === 'list' ? T(' · {0} 项', items) : '';
+    if (code) size = T(' · {0} 行', codeText(inner).split('\n').length);
+    if (kind === 'table' && inner.rows) size = T(' · {0} 行', inner.rows.length);
+    return T('▸ {0}{1} · 已折叠，点击展开', T(label), size);
   }
 
   // ChatGPT 的表格外面套着一个拉满整屏的壳，折叠条放进去也跟着拉满：收回到回复的正文栏里
@@ -3103,33 +3219,48 @@
     }
   }
 
-  // 读长回复时提问已经滚出屏幕：左上角跟着一个 v，点它收起正在读的这条
+  // 读回复时（长短都一样）：正文靠边的一侧（默认右边，比图钉再靠里一点，浮在文字上）跟着一个对勾，点它收起正在读的这条；
+  // 旁边还有个标点，不用滚回去就能给这条问答标色。高度停在这条回复当前露出来的最后一行（回复末尾露出来前就是屏幕最下面一行）。
+  // 左右跟着面板里的“按键位置”；图标和提问旁的收起按钮一样是 v（收起后那个会横倒）。对勾留给“提问清单”里的“全部完成”
   const follow = document.createElement('button');
   follow.type = 'button';
   follow.id = 'acf-follow';
   follow.hidden = true;
-  follow.title = '收起这条回复';
-  follow.setAttribute('aria-label', '收起这条回复');
+  follow.title = T('收起这条回复');
+  follow.setAttribute('aria-label', T('收起这条回复'));
   follow.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>';
   document.documentElement.append(follow);
+  const followDot = createButton('acf-fdot', (b) => onDotClick(b));
+  followDot.hidden = true;
+  followDot.title = T('给这条问答标色');
+  followDot.setAttribute('aria-label', followDot.title);
+  document.documentElement.append(followDot);
+  const textEdge = new WeakMap(); // 回复元素 -> { w, left, right } 正文实际的左右边，滚动时不用每帧重算
   let followed = null; // { key, reply }
-  const textInset = new WeakMap(); // 回复元素 -> { w, x } 正文左边缩进，滚动时不用每帧重算
   const replyOwners = new WeakMap(); // 回复元素 -> 轮次 key
   let loneReplies = []; // 提问已经被网站卸载的回复
 
   function readingReply(view) {
     const line = view.top + TOP_OFFSET;
-    const covers = (reply) => reply.isConnected && reply.getBoundingClientRect().bottom > line + 90;
-    for (let i = turns.length - 1; i >= 0; i--) {
-      const turn = turns[i];
-      if (!turn.el.isConnected || turn.el.getBoundingClientRect().bottom >= view.top + 24) continue;
-      // 最后一个提问已在屏幕上方的轮次，看它的回复是不是还占着屏幕
-      const reply = !collapsed.has(turn.key) && turn.replies.find(covers);
-      return reply ? { key: turn.key, reply } : null;
+    const floor = Math.min(view.top + view.height, composerFloor(view));
+    // 屏幕上露出最多的那条回复就是正在读的；至少露出一截才跟（提问还在屏幕上、回复不足一屏也一样）
+    let best = null;
+    let most = 89;
+    const consider = (key, reply) => {
+      if (!reply.isConnected || collapsed.has(key)) return;
+      const box = reply.getBoundingClientRect();
+      const shown = Math.min(box.bottom, floor) - Math.max(box.top, line);
+      if (shown > most) {
+        most = shown;
+        best = { key, reply };
+      }
+    };
+    for (const turn of turns) for (const reply of turn.replies) consider(turn.key, reply);
+    for (const reply of loneReplies) {
+      const key = replyOwners.get(reply);
+      if (key) consider(key, reply);
     }
-    const reply = loneReplies.find((r) => covers(r) && r.getBoundingClientRect().top < view.top);
-    const key = reply && replyOwners.get(reply);
-    return key && !collapsed.has(key) ? { key, reply } : null;
+    return best;
   }
 
   function placeFollow() {
@@ -3137,21 +3268,51 @@
     followed = settings.rowFold && !loading && turns.length + loneReplies.length ? readingReply(view) : null;
     if (!followed) {
       if (!follow.hidden) follow.hidden = true;
+      if (!followDot.hidden) followDot.hidden = true;
       return;
     }
-    const min = rail.hidden ? 4 : rail.getBoundingClientRect().right + 4;
-    const turn = turns.find((t) => t.key === followed.key) || { replies: [followed.reply] };
+    const turn = turns.find((t) => t.key === followed.key);
     const box = followed.reply.getBoundingClientRect();
-    let inset = textInset.get(followed.reply);
-    if (!inset || inset.w !== Math.round(box.width)) {
-      inset = { w: Math.round(box.width), x: replyLeft(turn) - box.left };
-      textInset.set(followed.reply, inset);
+    let edge = textEdge.get(followed.reply);
+    // 表格比对话栏宽一点时（Gemini），键贴着栏的右边，别伸到表格外面去
+    const colRight = columnEl && columnEl.isConnected ? Math.round(columnEl.getBoundingClientRect().right) : 0;
+    if (!edge || edge.w !== Math.round(box.width) || edge.c !== colRight) {
+      const right = turn ? contentRight(turn) : 0;
+      edge = { w: Math.round(box.width), c: colRight, left: turn ? replyLeft(turn) : box.left, right: right || box.right };
+      if (colRight && edge.right > colRight) edge.right = colRight;
+      textEdge.set(followed.reply, edge);
     }
-    const left = Math.max(min, box.left + inset.x - 34);
+    const theme = rail.getAttribute('data-theme') || (isDarkTheme(followed.reply) ? 'dark' : 'light');
+    // 提问已经被网站卸载时没法给它记标记，只留对勾
+    const showDot = settings.dot && Boolean(turn);
+    const gap = FOLLOW_GAP;
+    const size = FOLLOW_SIZE;
+    let tickLeft;
+    let dotLeft;
+    if (onRight()) {
+      tickLeft = Math.min(edge.right, viewRight(view) - 8) - 2 - size;
+      dotLeft = tickLeft - gap - size;
+    } else {
+      tickLeft = Math.max(edge.left, view.left + 8) + 2;
+      dotLeft = tickLeft + size + gap;
+    }
+    // 回复末尾还没露出来时停在屏幕最下面一行，露出来了就停在回复的最后一行
+    const floor = Math.min(view.top + view.height, composerFloor(view));
+    const top = Math.max(Math.min(box.bottom, floor) - size - 10, view.top + TOP_OFFSET);
     if (follow.hidden) follow.hidden = false;
-    setAttr(follow, 'data-theme', rail.getAttribute('data-theme') || (isDarkTheme(followed.reply) ? 'dark' : 'light'));
-    setStyle(follow, 'left', `${Math.round(left)}px`);
-    setStyle(follow, 'top', `${Math.round(view.top + TOP_OFFSET)}px`);
+    setAttr(follow, 'data-theme', theme);
+    setStyle(follow, 'left', `${Math.round(tickLeft)}px`);
+    setStyle(follow, 'top', `${Math.round(top)}px`);
+    if (followDot.hidden === showDot) followDot.hidden = !showDot;
+    if (showDot) {
+      const color = marks.get(followed.key);
+      setAttr(followDot, 'data-theme', theme);
+      setAttr(followDot, 'data-acf-key', followed.key);
+      if (color) setAttr(followDot, 'data-mark', color);
+      else followDot.removeAttribute('data-mark');
+      setStyle(followDot, 'left', `${Math.round(dotLeft)}px`);
+      setStyle(followDot, 'top', `${Math.round(top)}px`);
+    }
   }
 
   follow.addEventListener('click', (e) => {
@@ -3296,16 +3457,19 @@
     return { left, right: r.right, top: r.top, bottom: r.bottom, width: r.right - left, height: r.height };
   }
 
+  const paddedRight = new WeakSet(); // 右侧模式里让出了右边空位的折叠条
+
   function placeGutters() {
     const view = viewport();
     const floor = Math.min(view.top + view.height, composerFloor(view));
     const live = new Set();
     const boxes = targets.filter((t) => t.el.isConnected).map((t) => ({ el: t.el, rect: contentRect(t) }));
-    const avoid = follow.hidden ? null : follow.getBoundingClientRect();
+    const edgeRight = viewRight(view);
     for (const target of targets) {
       if (!target.el.isConnected) continue;
       const r = contentRect(target);
       if (r.height < 1 || r.bottom < view.top + TOP_OFFSET || r.top > floor - 26) continue;
+      const mir = onRight() && !target.prompt; // 提问气泡的折叠键和提问行的按钮同一列，不跟着换边
       let item = gutters.get(target.key);
       if (!item) gutters.set(target.key, (item = createGutter()));
       const { box, fold, dot, pin } = item;
@@ -3317,26 +3481,26 @@
       pin.hidden = !target.pin;
       // 够高就上下排，矮的左右排。
       // 带引导句的清单例外：键并排放在引导句那一行，图钉和别的图钉同一列（下面每一行是单条图钉的位置）。
-      // 左边放不下、引导句滚出去了、那一格被跟随的 v 占着时，才退回竖排并往左让一格
+      // 旁边放不下、引导句滚出去了时，才退回竖排
       const buttons = [fold, dot, pin].filter((b) => !b.hidden).length;
       let leadLine = 0;
       let listRow = false;
-      if (target.list && target.lead?.isConnected && r.left - view.left >= 26 * buttons + 4) {
+      if (target.list && target.lead?.isConnected && (mir ? edgeRight - r.right : r.left - view.left) >= 26 * buttons + 4) {
         leadLine = Math.min(target.lead.getBoundingClientRect().height, 28);
         const at = r.top + (leadLine - 24) / 2;
-        listRow = at >= view.top + TOP_OFFSET && !(avoid && avoid.left < r.left && at < avoid.bottom && at + 24 > avoid.top);
+        listRow = at >= view.top + TOP_OFFSET;
       }
       const crowded = Boolean(target.list) && !listRow && !target.folded;
       const stacked = !listRow && (r.height >= 26 * buttons + 4 || (crowded && r.height >= 40));
       if (!pin.hidden) {
-        const label = target.pinned ? '取下图钉' : '钉住：收起回复时保留';
+        const label = target.pinned ? T('取下图钉') : T('钉住：收起回复时保留');
         setAttr(pin, 'data-acf-key', target.pin);
         setAttr(pin, 'aria-pressed', String(Boolean(target.pinned)));
         setAttr(pin, 'title', label);
         setAttr(pin, 'aria-label', label);
       }
       if (!fold.hidden) {
-        const label = target.prompt ? (target.folded ? '展开提问' : '折叠提问') : target.folded ? '展开这段' : '收起这段';
+        const label = target.prompt ? (target.folded ? T('展开提问') : T('折叠提问')) : target.folded ? T('展开这段') : T('收起这段');
         setAttr(fold, 'data-acf-key', target.key);
         setAttr(fold, 'title', label);
         setAttr(fold, 'aria-label', label);
@@ -3349,12 +3513,13 @@
         setAttr(dot, 'data-acf-key', target.mark);
         if (color) setAttr(dot, 'data-mark', color);
         else dot.removeAttribute('data-mark');
-        const hint = '连点换色，隔会儿点取消';
+        const hint = T('连点换色，隔会儿点取消');
         setAttr(dot, 'title', hint);
         setAttr(dot, 'aria-label', hint);
       }
       box.toggleAttribute('data-row', !stacked);
       box.toggleAttribute('data-list', listRow);
+      box.toggleAttribute('data-mirror', mir);
 
       // 尺寸要在露出来的时候量，记下来：藏着的时候量出来是 0，会一会儿显一会儿藏
       const shape = `${fold.hidden}${dot.hidden}${pin.hidden}${stacked}${document.documentElement.hasAttribute('data-acf-nodot')}`;
@@ -3370,31 +3535,42 @@
       // 往下读时贴着屏幕上沿跟着走，到板块末尾为止
       let top = Math.max(r.top + offset, view.top + TOP_OFFSET);
       if (stacked) top = Math.min(top, end - h);
-      // 左边放不下，或者会盖到并排的另一块内容上，就放进自己的左上角
-      const room = crowded ? r.left - 24 - w - 4 : -1;
-      const beside = room >= 4 ? room : r.left - w - (listRow ? 5 : 4);
-      // 跟随的 v 占着那一列时，单条图钉会往左让到清单这一格：清单的键挪到它下面
-      if (room >= 4 && avoid && avoid.left < r.left && top < avoid.bottom && top + h > avoid.top) top = avoid.bottom + 2;
+      // 旁边放不下，或者会盖到并排的另一块内容上，就放进自己的角上（左侧模式在左上角，右侧模式在右上角）
+      let beside;
+      let fits;
+      if (mir) {
+        beside = r.right + (crowded ? 28 : listRow ? 5 : 4);
+        if (crowded && beside + w > edgeRight - 2) beside = r.right + 4;
+        fits = beside + w <= edgeRight - 2;
+      } else {
+        const room = crowded ? r.left - 24 - w - 4 : -1;
+        beside = room >= 4 ? room : r.left - w - (listRow ? 5 : 4);
+        fits = beside >= 4;
+      }
       const outside =
-        beside >= 4 &&
+        fits &&
         !boxes.some(
           ({ el, rect }) =>
             el !== target.el && !el.contains(target.el) && !target.el.contains(el) &&
             rect.left < beside + w && rect.right > beside && rect.top < top + h && rect.bottom > top
         );
-      const left = outside ? beside : r.left + 2;
+      const left = outside ? beside : mir ? r.right - w - 2 : r.left + 2;
       box.toggleAttribute('data-inside', !outside);
-      // 按钮只能放进折叠条里时，把条上的字往右让开
+      // 按钮只能放进折叠条里时，把条上的字往里让开
       if (target.folded && !target.prompt) {
-        if (outside) target.el.style.removeProperty('padding-left');
-        else target.el.style.setProperty('padding-left', `${w + 8}px`, 'important');
+        const bar = target.el;
+        if (!outside && mir) {
+          bar.style.removeProperty('padding-left');
+          bar.style.setProperty('padding-right', `${w + 8}px`, 'important');
+          paddedRight.add(bar);
+        } else {
+          if (paddedRight.delete(bar)) bar.style.removeProperty('padding-right');
+          if (outside) bar.style.removeProperty('padding-left');
+          else bar.style.setProperty('padding-left', `${w + 8}px`, 'important');
+        }
       }
       // 按钮在板块外面时，深浅色跟页面走（浅色页面上的深色代码框）
       setAttr(box, 'data-theme', isDarkTheme(outside ? target.el.parentElement : target.el) ? 'dark' : 'light');
-      // 和跟随的 v 撞在一起时让到它下面
-      if (avoid && left < avoid.right && left + w > avoid.left && top < avoid.bottom && top + h > avoid.top) {
-        top = avoid.bottom + 2;
-      }
       const out = top < view.top || top > floor - 22 || top + h > floor || top + h > end + 8 || (target.quiet && overList !== target.key);
       if (box.hidden !== out) box.hidden = out;
       setStyle(box, 'left', `${Math.round(left)}px`);
@@ -3424,7 +3600,8 @@
       const hit = targets.find((t) => {
         if (!t.quiet || !t.el.isConnected) return false;
         const r = contentRect(t);
-        return e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4 && e.clientX >= r.left - 120 && e.clientX <= r.right;
+        const inY = e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4;
+        return inY && (onRight() ? e.clientX >= r.left && e.clientX <= r.right + 120 : e.clientX >= r.left - 120 && e.clientX <= r.right);
       });
       if (hit) return setOver(hit.key);
       if (e.target instanceof Element && e.target.closest('.acf-gutter, #acf-palette')) {
@@ -3473,8 +3650,8 @@
       if (/^H[1-6]$/.test(tag)) return `\n\n${'#'.repeat(Math.min(6, Number(tag[1]) + 2))} ${inner(node).trim()}\n\n`;
       if (tag === 'BR') return '\n';
       if (tag === 'HR') return '\n\n---\n\n';
-      if (tag === 'IMG') return /^https?:/.test(node.src) ? `![${node.alt}](${node.src})` : '（图片）';
-      if (/^(CANVAS|VIDEO|IFRAME)$/.test(tag)) return '（图表或视频）';
+      if (tag === 'IMG') return /^https?:/.test(node.src) ? `![${node.alt}](${node.src})` : T('（图片）');
+      if (/^(CANVAS|VIDEO|IFRAME)$/.test(tag)) return T('（图表或视频）');
       if (tag.toLowerCase() === 'svg') return '';
       if (tag === 'UL' || tag === 'OL') {
         const items = [...node.children].map((li, i) => {
@@ -3659,22 +3836,22 @@
         const r = node.getBoundingClientRect();
         if (Math.max(r.width, node.naturalWidth) < 48 && Math.max(r.height, node.naturalHeight) < 48) return;
         const img = picture(out, '', node.getAttribute('alt'));
-        pending.push(imageData(node).then((src) => (src ? img.setAttribute('src', src) : img.replaceWith('（图片）'))));
+        pending.push(imageData(node).then((src) => (src ? img.setAttribute('src', src) : img.replaceWith(T('（图片）')))));
         return;
       }
       if (tag.toLowerCase() === 'svg') {
-        if (node.getBoundingClientRect().width >= 64) picture(out, svgData(node), '图表');
+        if (node.getBoundingClientRect().width >= 64) picture(out, svgData(node), T('图表'));
         return;
       }
       if (tag === 'CANVAS') {
         try {
-          picture(out, drawImage(node, node.width, node.height, 'image/png'), '图表');
+          picture(out, drawImage(node, node.width, node.height, 'image/png'), T('图表'));
         } catch {
-          add(out, 'p').textContent = '（图表）';
+          add(out, 'p').textContent = T('（图表）');
         }
         return;
       }
-      if (/^(VIDEO|AUDIO|IFRAME)$/.test(tag)) return void (add(out, 'p').textContent = '（视频或嵌入内容）');
+      if (/^(VIDEO|AUDIO|IFRAME)$/.test(tag)) return void (add(out, 'p').textContent = T('（视频或嵌入内容）'));
       let target = out;
       if (tag === 'A') {
         if (/^https?:/.test(node.href)) {
@@ -3766,12 +3943,12 @@
     await refreshPinSnaps();
     const names = items.flatMap((i) => [i.markId && SNAP_PREFIX + i.markId, i.pinId && PINSNAP_PREFIX + i.pinId].filter(Boolean));
     const saved = (await storage?.get(names)) || {};
-    return items.map((i) => ({ ...i, snap: saved[SNAP_PREFIX + i.markId] || saved[PINSNAP_PREFIX + i.pinId] }));
+    return items.map((i) => ({ ...i, snap: i.todo ? i.snap : saved[SNAP_PREFIX + i.markId] || saved[PINSNAP_PREFIX + i.pinId] }));
   }
 
   // ---------------------------------------------------------------- 清单里的跳转
 
-  const passes = (item, filter) => !filter || (filter === 'pin' ? item.pinned : item.color === filter);
+  const passes = (item, filter) => !filter || (filter === 'pin' ? item.pinned : filter === 'todo' ? item.todo : item.color === filter);
 
   function make(tag, className, text) {
     const el = document.createElement(tag);
@@ -3787,12 +3964,19 @@
     return mark;
   };
 
+  // 收藏里点了提问清单：带到那条提问，面板也亮出来
+  async function showTodo(turnKey, jump) {
+    releaseHold();
+    if (jump && indexOfKey(turnKey) >= 0) await jumpTo(turnKey);
+    globalThis.ACF_TODO?.show(turnKey);
+  }
+
   // 收藏库是插件自己的页面，网页里打不开，请后台开
   function openLibrary() {
     try {
       globalThis.chrome.runtime.sendMessage({ type: 'open-library' });
     } catch {
-      say('请刷新后再试');
+      say(T('请刷新后再试'));
     }
   }
 
@@ -3913,7 +4097,7 @@
     const order = indexOfKey(turn.key);
     const { h, md } = await contentOf(nodes);
     if (!pins.has(key)) return void pinSigs.delete(id); // 取图的时候已经取下了
-    const prompt = (turn.text || '（图片或附件）').slice(0, 80);
+    const prompt = (turn.text || T('（图片或附件）')).slice(0, 80);
     const snap = {
       sig, h, md, p: place, o: order, t: Date.now(),
       s: block ? blockSummary(block) : textOf(el, 80),
@@ -3984,7 +4168,7 @@
   pinView.hidden = true;
   pinView.tabIndex = -1;
   pinView.setAttribute('role', 'region');
-  pinView.setAttribute('aria-label', '只看图钉');
+  pinView.setAttribute('aria-label', T('只看图钉'));
   document.documentElement.append(pinView);
   let pinViewPath = '';
   let pinViewSignature = '';
@@ -3994,7 +4178,7 @@
 
   function togglePinView() {
     if (!pinView.hidden) return closePinView();
-    if (!pinsHere().length) return say('还没有钉住任何内容');
+    if (!pinsHere().length) return say(T('还没有钉住任何内容'));
     closePalette();
     hideCard();
     document.activeElement?.blur?.();
@@ -4058,15 +4242,15 @@
     pinViewSignature = signature;
     pinViewItems = items;
     const head = make('div', 'acf-pv-head');
-    head.append(make('strong', '', '只看图钉'), make('span', 'acf-pv-count', `${items.length} 条`));
+    head.append(make('strong', '', T('只看图钉')), make('span', 'acf-pv-count', T('{0} 条', items.length)));
     const button = (label, className, onClick) => {
       const btn = createButton(className, onClick);
       btn.textContent = label;
       head.append(btn);
     };
     if (items.some((i) => i.snap)) head.append(exportMenu(copyPins, downloadPins));
-    button('收藏库', 'acf-pv-library', openLibrary);
-    button('退出查看', 'acf-pv-close', closePinView);
+    button(T('收藏库'), 'acf-pv-library', openLibrary);
+    button(T('退出查看'), 'acf-pv-close', closePinView);
     const body = make('div', 'acf-pv-list');
     let last = null;
     for (const item of items) {
@@ -4077,12 +4261,12 @@
       const tools = make('div', 'acf-pv-tools');
       const off = createButton('acf-pv-pin', () => togglePin(item.key));
       off.innerHTML = PIN_ICON;
-      off.title = '取下图钉';
-      off.setAttribute('aria-label', '取下图钉');
+      off.title = T('取下图钉');
+      off.setAttribute('aria-label', T('取下图钉'));
       const back = createButton('acf-pv-back', () => goToPin(item.key));
       back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11L11.5 4.5M6 4h6v6"/></svg>';
-      back.title = '回到原文';
-      back.setAttribute('aria-label', '回到原文');
+      back.title = T('回到原文');
+      back.setAttribute('aria-label', T('回到原文'));
       tools.append(off, back);
       const content = make('div', 'acf-pv-body');
       if (item.snap) {
@@ -4092,13 +4276,13 @@
           link.rel = 'noreferrer';
         }
       } else {
-        content.append(make('p', 'acf-pv-missing', '还没载入过，点左边箭头回到原文一次'));
+        content.append(make('p', 'acf-pv-missing', T('还没载入过，点左边箭头回到原文一次')));
       }
       if (pinName(item.key)) content.prepend(make('div', 'acf-pv-name', pinName(item.key)));
       row.append(tools, content);
       body.append(row);
     }
-    if (!items.length) body.append(make('p', 'acf-pv-missing', '还没有钉住任何内容'));
+    if (!items.length) body.append(make('p', 'acf-pv-missing', T('还没有钉住任何内容')));
     const column = make('div', 'acf-pv-column');
     column.append(head);
     if (pinViewNotice) column.append(make('p', 'acf-pv-notice', pinViewNotice));
@@ -4120,7 +4304,7 @@
       .join('');
   }
 
-  const pinHeading = () => document.title.trim() || '本对话图钉';
+  const pinHeading = () => document.title.trim() || T('本对话图钉');
 
   function sayPins(notice) {
     pinViewNotice = notice;
@@ -4137,13 +4321,13 @@
           'text/plain': blob('text/plain', `${items.filter((i) => i.snap).map((i) => i.snap.md).join('\n\n')}\n`),
         }),
       ])
-      .then(() => sayPins('已复制'))
-      .catch(() => sayPins('复制失败'));
+      .then(() => sayPins(T('已复制')))
+      .catch(() => sayPins(T('复制失败')));
   }
 
   function downloadPins() {
-    saveFile(webPage(pinHeading(), pinsHTML(pinViewItems, true)), '图钉');
-    sayPins('已下载');
+    saveFile(webPage(pinHeading(), pinsHTML(pinViewItems, true)), T('图钉'));
+    sayPins(T('已下载'));
   }
 
   // 滚到 el 并闪一下；折起来的板块指它那一行
@@ -4178,7 +4362,7 @@
   const toc = make('nav');
   toc.id = 'acf-toc';
   toc.hidden = true;
-  toc.setAttribute('aria-label', '回复目录');
+  toc.setAttribute('aria-label', T('回复目录'));
   document.documentElement.append(toc);
   const BOLD_LINE = 40; // 粗体单独成行、不超过这么长才算小标题
   let tocCache = new Map(); // 轮次 key -> 目录，每次同步重算
@@ -4299,7 +4483,7 @@
       const keep = createButton('acf-toc-keep', () => keepOutline(turn.key));
       keep.dataset.color = color || 'red';
       keep.append(make('i'));
-      keep.title = color ? '小标题放到右上角' : '标红，连小标题放到右上角';
+      keep.title = color ? T('小标题放到右上角') : T('标红，连小标题放到右上角');
       keep.setAttribute('aria-label', keep.title);
       toc.replaceChildren(
         ...(settings.dot ? [keep] : []),
@@ -4322,13 +4506,21 @@
     }
     if (toc.hidden) toc.hidden = false;
     setAttr(toc, 'data-theme', rail.getAttribute('data-theme') || (isDarkTheme(list[0].el) ? 'dark' : 'light'));
-    const framed = scroller && scroller !== document.scrollingElement;
-    const right = framed ? view.left + scroller.clientWidth : document.documentElement.clientWidth;
-    // 窄窗口里正文快顶到右边时，目录收窄贴边
-    list.edge ??= contentRight(turn);
-    const tight = right - Math.min(list.edge, right) < 34;
+    const right = viewRight(view);
+    // 刻度条在右边时，目录换到左边
+    const atLeft = onRight();
+    // 窄窗口里正文快顶到边上时，目录收窄贴边
+    list.edgeRight ??= contentRight(turn);
+    list.edgeLeft ??= replyLeft(turn);
+    const tight = atLeft ? list.edgeLeft - view.left < 34 : right - Math.min(list.edgeRight, right) < 34;
     toc.toggleAttribute('data-tight', tight);
-    setStyle(toc, 'right', `${Math.round(Math.max(0, document.documentElement.clientWidth - right) + (tight ? 1 : 6))}px`);
+    if (atLeft) {
+      setStyle(toc, 'right', '');
+      setStyle(toc, 'left', `${Math.round(Math.max(0, view.left) + (tight ? 1 : 6))}px`);
+    } else {
+      setStyle(toc, 'left', '');
+      setStyle(toc, 'right', `${Math.round(Math.max(0, document.documentElement.clientWidth - right) + (tight ? 1 : 6))}px`);
+    }
     setStyle(toc, 'top', `${Math.round(view.top + view.height / 2)}px`);
     setStyle(toc, 'maxHeight', `${Math.round(view.height * 0.7)}px`);
     let current = 0;
@@ -4350,7 +4542,7 @@
   const shelfTop = make('div', 'acf-shelf-top');
   const shelfChips = make('div', 'acf-shelf-chips');
   const shelfList = make('div', 'acf-shelf-body');
-  shelfTop.append(make('strong', '', '本对话'), exportMenu(() => copyChat(), () => saveChat()));
+  shelfTop.append(make('strong', '', T('本对话')), exportMenu(() => copyChat(), () => saveChat()));
   shelfCard.append(shelfTop, shelfChips, shelfList);
   shelfBox.append(shelfCard);
   document.documentElement.append(shelfBox);
@@ -4361,7 +4553,7 @@
 
   const outlineData = (turn, old) => ({
     t: old?.t || Date.now(),
-    q: (turn.text || '（图片或附件）').slice(0, 40),
+    q: (turn.text || T('（图片或附件）')).slice(0, 40),
     h: outlineOf(turn).map((e) => [e.title, e.level, e.pinned ? 1 : 0]),
     ...(old?.f && { f: 1 }),
   });
@@ -4424,17 +4616,25 @@
     if (!pinView.hidden || !turns.length) return [];
     const here = `${location.hostname}${location.pathname}|`;
     const only = (map, on) => new Map(on ? [...map].filter(([id]) => id.startsWith(here)) : []);
-    const items = SHARED.buildItems(only(allMarks, settings.dot), notes, only(pinData, settings.pin), pinInfo, true);
+    const todos = only(globalThis.ACF_TODO?.entries() || new Map(), settings.todo !== false);
+    const items = SHARED.buildItems(only(allMarks, settings.dot), notes, only(pinData, settings.pin), pinInfo, true, todos);
     for (const item of items) {
       const { turnKey } = item;
       const at = indexOfKey(turnKey);
+      if (item.todo) {
+        // 提问清单：排在它那条问答后面；字已经拼好了
+        item.key = `todo:${turnKey}`;
+        item.order = at >= 0 ? at : site.virtual ? (item.order ?? -1) : -1;
+        item.place = -0.5;
+        continue;
+      }
       const turn = turns.find((t) => t.key === turnKey);
       const blockId = item.markKey && blockIdOf(item.markKey);
       item.key = item.markKey || item.pinKey;
       item.order = at >= 0 ? at : site.virtual ? (item.order ?? -1) : -1;
       if (item.markKey === turnKey) {
         item.place = -1; // 整条问答排在它里面的东西前面
-        item.text = turn?.text || entries[at]?.text || item.text || shelf.get(turnKey)?.q || '（这条提问还没载入）';
+        item.text = turn?.text || entries[at]?.text || item.text || shelf.get(turnKey)?.q || T('（这条提问还没载入）');
       } else {
         // 页面上有的，字和先后按现状算；没载入的用存下的
         const unit = turn && item.pinned ? pinnedIn(turn).find((u) => u.key === item.pinKey) : null;
@@ -4443,7 +4643,7 @@
         if (block) item.kind = block.label;
         if (el) item.place = placeOf(turn, el);
         const fresh = block ? blockSummary(block) : el ? textOf(el, 80) : '';
-        item.text = item.name || fresh || item.text || '（还没载入）';
+        item.text = item.name || fresh || item.text || T('（还没载入）');
       }
       item.text = item.text.slice(0, 80);
     }
@@ -4452,30 +4652,34 @@
       .sort((a, b) => a.order - b.order || (a.place ?? 0) - (b.place ?? 0) || a.time - b.time);
   }
 
-  function shelfEntry({ color, pinned, markKey, pinKey, turnKey, key, kind, text }) {
+  function shelfEntry({ color, pinned, todo, markKey, pinKey, turnKey, key, kind, text }) {
     const whole = markKey === turnKey; // 整条问答
     const entry = make('section', 'acf-shelf-entry');
     entry.dataset.acfKey = key;
     const head = make('div', 'acf-shelf-head');
     // 行首：有颜色的是圆点（换色、取消），只钉住的是图钉（取下）
-    const marker = createButton(color ? 'acf-shelf-dot' : 'acf-shelf-pin', () => (color ? openPalette(marker) : togglePin(pinKey)));
-    if (color) {
+    const marker = createButton(color ? 'acf-shelf-dot' : 'acf-shelf-pin', () => (todo ? showTodo(turnKey) : color ? openPalette(marker) : togglePin(pinKey)));
+    if (todo) {
+      marker.innerHTML = SHARED.PAPERPIN;
+      marker.title = T('打开这条提问的清单');
+    } else if (color) {
       marker.dataset.acfKey = markKey;
       marker.dataset.color = color;
-      marker.title = '换颜色或取消标记';
+      marker.title = T('换颜色或取消标记');
     } else {
       marker.innerHTML = PIN_ICON;
-      marker.title = '取下图钉';
+      marker.title = T('取下图钉');
     }
     marker.setAttribute('aria-label', marker.title);
     const title = createButton('acf-shelf-title', () => {
       releaseHold();
-      if (whole) openOutline(turnKey);
+      if (todo) showTodo(turnKey, true);
+      else if (whole) openOutline(turnKey);
       else if (markKey) goToMark(markKey);
       else goToPin(pinKey);
     });
     if (color && pinned) title.append(pinMark());
-    if (!whole) title.append(make('em', 'acf-shelf-kind', kind));
+    if (!whole) title.append(make('em', 'acf-shelf-kind', T(kind)));
     title.append(text);
     title.title = text;
     head.append(marker, title);
@@ -4485,7 +4689,7 @@
     const fold = createButton('acf-shelf-fold', () => writeOutline(turnKey, { ...shelf.get(turnKey), f: shelf.get(turnKey).f ? 0 : 1 }));
     fold.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>';
     fold.setAttribute('aria-expanded', String(!data.f));
-    fold.title = data.f ? '展开小标题' : '收起小标题';
+    fold.title = data.f ? T('展开小标题') : T('收起小标题');
     fold.setAttribute('aria-label', fold.title);
     head.append(fold);
     if (data.f) return entry;
@@ -4504,17 +4708,21 @@
   }
 
   function shelfChip(filter, count) {
-    const name = filter === 'pin' ? '图钉' : MARK_COLORS.find(([value]) => value === filter)?.[1] || '全部';
+    const name = filter === 'pin' ? T('图钉') : filter === 'todo' ? T('提问清单') : T(MARK_COLORS.find(([value]) => value === filter)?.[1] || '全部');
     const chip = createButton('acf-shelf-chip', () => {
       shelfFilter = filter;
       renderShelf();
       renderToc();
     });
     if (filter === 'pin') chip.append(pinMark(), String(count));
-    else if (filter) {
+    else if (filter === 'todo') {
+      const icon = make('span', 'acf-pinmark');
+      icon.innerHTML = SHARED.PAPERPIN;
+      chip.append(icon, String(count));
+    } else if (filter) {
       chip.dataset.color = filter;
       chip.append(String(count));
-    } else chip.append(`全部 ${count}`);
+    } else chip.append(T('全部 {0}', count));
     chip.title = `${name} ${count}`;
     chip.setAttribute('aria-label', chip.title);
     chip.setAttribute('aria-pressed', String(shelfFilter === filter));
@@ -4522,10 +4730,10 @@
   }
 
   // 导出现在列着的这些
-  const chatHeading = () => document.title.trim() || '本对话收藏';
+  const chatHeading = () => document.title.trim() || T('本对话收藏');
   const missing = (loaded) => {
     const count = loaded.filter((item) => !item.snap).length;
-    return count ? `，${count} 条未载入` : '';
+    return count ? T('，{0} 条未载入', count) : '';
   };
 
   function copyChat() {
@@ -4534,8 +4742,8 @@
     sync();
     const loaded = loadSnaps(items);
     copyRich(loaded, (list) => exportHTML(list, chatHeading(), false), (list) => exportText(list, chatHeading()))
-      .then(async () => say(`已复制${missing(await loaded)}`, 2000))
-      .catch(() => say('复制失败', 2000));
+      .then(async () => say(T('已复制{0}', missing(await loaded)), 2000))
+      .catch(() => say(T('复制失败'), 2000));
   }
 
   async function saveChat() {
@@ -4543,8 +4751,8 @@
     const items = shelfItems;
     sync();
     const loaded = await loadSnaps(items);
-    saveFile(exportHTML(loaded, chatHeading(), true), '收藏');
-    say(`已下载${missing(loaded)}`, 2000);
+    saveFile(exportHTML(loaded, chatHeading(), true), T('收藏'));
+    say(T('已下载{0}', missing(loaded)), 2000);
   }
 
   function renderShelf() {
@@ -4577,13 +4785,13 @@
       }
     }
     // 只有一类时不用筛选
-    const counts = ['pin', ...MARK_COLORS.map(([value]) => value)]
+    const counts = ['pin', 'todo', ...MARK_COLORS.map(([value]) => value)]
       .map((filter) => [filter, all.filter((item) => passes(item, filter)).length])
       .filter(([, count]) => count);
     const chips = counts.length > 1 ? [['', all.length], ...counts] : [];
     const signature = JSON.stringify([
       settings.toc, shelfFilter, chips,
-      shelfItems.map((i) => [i.key, i.color, i.pinned, i.kind, i.text, shelf.get(i.key)?.f, shelf.get(i.key)?.h]),
+      shelfItems.map((i) => [i.key, i.color, i.pinned, i.todo, i.kind, i.text, shelf.get(i.key)?.f, shelf.get(i.key)?.h]),
     ]);
     if (signature !== shelfSignature) {
       shelfSignature = signature;
@@ -4696,7 +4904,7 @@
     }
     const rects = range.getClientRects();
     const end = rects[rects.length - 1] || range.getBoundingClientRect();
-    namer.querySelector('span').textContent = naming.text ? '钉为小标题' : '钉住所选';
+    namer.querySelector('span').textContent = naming.text ? T('钉为小标题') : T('钉住所选');
     namer.hidden = false;
     setAttr(namer, 'data-theme', isDarkTheme(first) ? 'dark' : 'light');
     // 放在选区下面：网站自己的“引用提问”多半在上面
@@ -4728,7 +4936,7 @@
       : `${turn.key}${RANGE}${tokenOf(turn, a)}..${tokenOf(turn, b)}`;
     replacePins(next, gone.filter((key) => key !== next));
     getSelection()?.removeAllRanges();
-    say('已钉住所选');
+    say(T('已钉住所选'));
   }
 
   function namePin(key, text) {
@@ -4738,7 +4946,7 @@
     setPin(key, true, text);
     remember(() => (had ? setPin(key, true, old) : setPin(key, false)), () => setPin(key, true, text));
     getSelection()?.removeAllRanges();
-    say('已钉为小标题');
+    say(T('已钉为小标题'));
   }
 
   namer.addEventListener('pointerdown', (e) => e.preventDefault()); // 点按钮时不丢选区
@@ -4805,36 +5013,28 @@
   };
   const firstParagraph = () => firstUnit()?.el || null;
   // [标题, 说明, 要指的东西, 屏幕上没有时是否照样讲, 用哪个开关]
-  let shortcutKeys = []; // chrome.commands 里现在绑着的按键，由后台告诉
-  const shortcutText = () => {
-    const key = (name) => shortcutKeys.find((c) => c.name === name)?.shortcut;
-    const parts = [['prev-prompt', '上一问'], ['next-prompt', '下一问'], ['toggle-reply', '收起']]
-      .filter(([name]) => key(name))
-      .map(([name, label]) => `${key(name)} ${label}`);
-    return parts.length ? parts.join('，') : '上一问、下一问、收起：在插件面板里设快捷键';
-  };
-  const undoText = () => `${isMac ? '⌘Z 撤销，⇧⌘Z 恢复' : 'Ctrl+Z 撤销，Ctrl+Shift+Z 恢复'}；${shortcutText()}`;
+  const shortcutText = () =>
+    [['prev-prompt', T('上一问')], ['next-prompt', T('下一问')], ['toggle-reply', T('收起')]]
+      .filter(([name]) => shortcuts[name])
+      .map(([name, label]) => `${SHARED.comboLabel(shortcuts[name], isMac)} ${label}`)
+      .join(T('，'));
+  const undoText = () => `${isMac ? T('⌘Z 撤销，⇧⌘Z 恢复') : T('Ctrl+Z 撤销，Ctrl+Shift+Z 恢复')}${T('；')}${shortcutText()}`;
   const GUIDE = [
-    ['收起回复', '点提问左边的 v；点留下的开头展开', () => firstInView('.acf-fold')],
-    ['就地收起', '读到哪都能收：长回复左边的 v，或回复末尾的按钮', () => (follow.hidden ? firstInView('.acf-rowfold') : follow), true, 'rowFold'],
-    ['单独收起', '代码、表格、清单：点左边的 v 单独收起；多行提问也能折成一行', () => firstInView('.acf-gutter') || firstInView('.acf-gfold[data-prompt]'), true, 'blocks'],
-    ['彩色标记', '点提问旁的圆圈标红；连点换色，隔会儿点取消', () => firstInView('.acf-dot'), false, 'dot'],
-    ['图钉', '点内容左边的图钉；收起回复后仍留着', firstParagraph, true, 'pin'],
-    ['选字钉住', '选几个字钉为小标题；选一大段整段钉住', () => null, true, 'pin'],
-    ['只看图钉', '点导航下方的图钉，钉住的内容单独成页', () => (onlyButton.hidden ? null : onlyButton), false, 'pin'],
-    ['本对话清单', '圆圈和图钉都列在右上角；可筛选、导出', () => (shelfBox.hidden ? null : shelfCard), true],
-    ['回复目录', '右侧短线悬停看小标题；点顶上的圆点放到右上角', () => (toc.hidden ? null : toc), true, 'toc'],
-    ['提问索引', '左侧刻度条：悬停预览，点击跳转；下方按钮：回到开头、全部收起 / 展开', () => (rail.hidden ? null : rail), false, 'rail'],
-    ['宽度调节', '拖动竖线；按住⌥拖动：可移动两边；双击：还原', () => handles.find((h) => h.dataset.side === 'right' && !h.hidden), false, 'width'],
-    ['发送不跳', '发出新提问后，画面停在原处', () => [...document.querySelectorAll(COMPOSER)].find(inView), true, 'stay'],
-    ['撤销与快捷键', undoText, () => null, true],
-    ['更多设置', '点工具栏的插件图标：全部对话、开关、重看引导', () => null, true],
+    [T('收起回复'), T('点提问左边的 v；点留下的开头展开'), () => firstInView('.acf-fold')],
+    [T('就地收起'), T('读到哪都能收：正文边上跟着你的 v（旁边的标点可直接给这条标色），或回复末尾的按钮'), () => (follow.hidden ? firstInView('.acf-rowfold') : follow), true, 'rowFold'],
+    [T('单独收起'), T('代码、表格、清单：点旁边的 v 单独收起；多行提问也能折成一行'), () => firstInView('.acf-gutter') || firstInView('.acf-gfold[data-prompt]'), true, 'blocks'],
+    [T('彩色标记'), T('点提问旁的圆圈标红；连点换色，隔会儿点取消'), () => firstInView('.acf-dot'), false, 'dot'],
+    [T('图钉'), T('点内容旁边的图钉；收起回复后仍留着'), firstParagraph, true, 'pin'],
+    [T('选字钉住'), T('选几个字钉为小标题；选一大段整段钉住'), () => null, true, 'pin'],
+    [T('只看图钉'), T('点导航下方的图钉，钉住的内容单独成页'), () => (onlyButton.hidden ? null : onlyButton), false, 'pin'],
+    [T('本对话清单'), T('圆圈和图钉都列在右上角；可筛选、导出'), () => (shelfBox.hidden ? null : shelfCard), true],
+    [T('回复目录'), T('边上的短线悬停看小标题；点顶上的圆点放到右上角'), () => (toc.hidden ? null : toc), true, 'toc'],
+    [T('提问索引'), T('刻度条：鼠标放上去看提问，点一下跳过去；下方按钮：回到开头、全部收起 / 展开'), () => (rail.hidden ? null : rail), false, 'rail'],
+    [T('宽度调节'), T(isMac ? '拖动竖线；按住⌥再拖：两边一起调；双击：还原' : '拖动竖线；按住 Alt 再拖：两边一起调；双击：还原'), () => handles.find((h) => h.dataset.side === 'right' && !h.hidden), false, 'width'],
+    [T('发送不跳'), T('发出新提问后，画面停在原处'), () => [...document.querySelectorAll(COMPOSER)].find(inView), true, 'stay'],
+    [T('撤销与快捷键'), undoText, () => null, true],
+    [T('更多设置'), T('点工具栏的插件图标：全部对话、开关、重看引导'), () => null, true],
   ];
-  if (!isMac) {
-    for (const step of GUIDE) {
-      if (typeof step[1] === 'string') step[1] = step[1].replace('按住⌥拖动', '按住 Alt 拖动');
-    }
-  }
 
   let guideSeen = true; // 读到存储之前当作看过
   let guide = null; // { card, ring, steps, index }
@@ -4844,21 +5044,12 @@
     const card = make('div');
     card.id = 'acf-guide';
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', '使用引导');
+    card.setAttribute('aria-label', T('使用引导'));
     const ring = make('div');
     ring.id = 'acf-guide-ring';
     guide = { card, ring, steps, index: 0 };
     document.documentElement.append(ring, card);
     renderGuide();
-    try {
-      globalThis.chrome?.runtime?.sendMessage({ type: 'acf-commands' }, (list) => {
-        if (globalThis.chrome.runtime.lastError || !Array.isArray(list)) return;
-        shortcutKeys = list;
-        if (guide?.steps[guide.index][1] === undoText) renderGuide();
-      });
-    } catch {
-      // 扩展刚被重新加载、网页还没刷新
-    }
   }
 
   // 面板里点“重看引导”：不管看没看过，当场开始
@@ -4889,10 +5080,10 @@
     const [title, body] = steps[index];
     const text = typeof body === 'function' ? body() : body;
     const last = index === steps.length - 1;
-    const skip = make('button', 'acf-guide-skip', '跳过');
-    const next = make('button', 'acf-guide-next', last ? '完成' : '>');
-    skip.setAttribute('aria-label', '跳过引导');
-    next.setAttribute('aria-label', last ? '完成' : '下一步');
+    const skip = make('button', 'acf-guide-skip', T('跳过'));
+    const next = make('button', 'acf-guide-next', last ? T('完成') : '>');
+    skip.setAttribute('aria-label', T('跳过引导'));
+    next.setAttribute('aria-label', last ? T('完成') : T('下一步'));
     skip.addEventListener('click', endGuide);
     next.addEventListener('click', () => {
       if (last) return endGuide();
@@ -5101,7 +5292,28 @@
     true
   );
 
+  // 快捷键直接在页面里响应（Chrome 不让插件改它自己的快捷键，所以不用 commands）
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (e.isComposing || e.defaultPrevented) return;
+      const combo = SHARED.comboOf(e);
+      if (!combo) return;
+      const name = Object.keys(shortcuts).find((n) => shortcuts[n] === combo);
+      if (!name) return;
+      e.preventDefault();
+      e.stopPropagation();
+      runCommand(name);
+    },
+    true
+  );
+
   function runCommand(command) {
+    if (command === 'chat-list') {
+      if (chatBox.hidden) openChats();
+      else closeChats();
+      return;
+    }
     closePinView();
     releaseHold();
     sync();
@@ -5123,6 +5335,266 @@
     }
     const target = entries[indexOfKey(key) + step];
     if (target) jumpTo(target.key);
+  }
+
+  // ---------------------------------------------------------------- 对话列表
+  // 按住 ⌘（Windows 上 Ctrl）右键正文两侧的空白处（或快捷键）：在鼠标旁列出这个网站的对话，输入可搜，↑↓ 回车，Esc 关。
+  // 列表取自网站自己的历史栏（同一种网址的链接），再补上这个插件看过的对话；直接右键（不按键）出的仍是浏览器自己的菜单。
+
+  const RECENTS_KEY = 'recents';
+  const MAX_RECENTS = 40;
+  const chatBox = document.createElement('div');
+  chatBox.id = 'acf-chats';
+  chatBox.hidden = true;
+  chatBox.setAttribute('role', 'dialog');
+  chatBox.setAttribute('aria-label', T('对话列表'));
+  const chatSearch = document.createElement('input');
+  chatSearch.type = 'text';
+  chatSearch.autocomplete = 'off';
+  chatSearch.spellcheck = false;
+  chatSearch.placeholder = T('搜索对话');
+  chatSearch.setAttribute('aria-label', T('搜索对话'));
+  const chatPanel = document.createElement('div');
+  chatPanel.className = 'acf-chats-items';
+  chatPanel.setAttribute('role', 'listbox');
+  const chatEmpty = document.createElement('p');
+  chatEmpty.className = 'acf-chats-empty';
+  chatBox.append(chatSearch, chatPanel, chatEmpty);
+  document.documentElement.append(chatBox);
+
+  let chatRows = [];
+  let chatAt = 0;
+  const idLike = (part) => part.length >= 8 && /\d/.test(part);
+  const trimPath = (path) => path.replace(/\/+$/, '');
+
+  function chatAnchors() {
+    const out = [];
+    for (const a of document.querySelectorAll('a[href]')) {
+      if (chatBox.contains(a) || turns.some((t) => t.el.contains(a))) continue;
+      let url;
+      try {
+        url = new URL(a.href, location.href);
+      } catch {
+        continue;
+      }
+      if (url.origin !== location.origin) continue;
+      const path = trimPath(url.pathname);
+      const parts = path.split('/');
+      const id = parts.pop();
+      if (!idLike(id)) continue;
+      out.push({ a, url, path, prefix: `${parts.join('/')}/` });
+    }
+    return out;
+  }
+
+  function chatRowsNow() {
+    const here = trimPath(location.pathname);
+    const hereParts = here.split('/');
+    const anchors = chatAnchors();
+    let prefix;
+    if (idLike(hereParts.pop())) prefix = `${hereParts.join('/')}/`;
+    else {
+      // 在新对话页，没有编号可参照：取历史栏里最多的那一种网址
+      const counts = new Map();
+      for (const { prefix: p } of anchors) counts.set(p, (counts.get(p) || 0) + 1);
+      prefix = [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] || '';
+    }
+    const rows = [];
+    const seen = new Set();
+    for (const { a, url, path, prefix: p } of anchors) {
+      if (p !== prefix || seen.has(path)) continue;
+      seen.add(path);
+      const title = (a.textContent || a.getAttribute('aria-label') || a.title || '').replace(/\s+/g, ' ').trim();
+      rows.push({ url: url.origin + path, path, title: title || path.split('/').pop(), el: a, current: path === here });
+    }
+    return rows;
+  }
+
+  function paintChats() {
+    const q = chatSearch.value.trim().toLowerCase();
+    const shown = chatRows.filter((row) => !q || row.title.toLowerCase().includes(q));
+    chatAt = Math.max(0, Math.min(chatAt, shown.length - 1));
+    chatPanel.replaceChildren(
+      ...shown.map((row, i) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'acf-chat';
+        item.setAttribute('role', 'option');
+        item.title = row.title;
+        item.textContent = row.title;
+        if (row.current) item.setAttribute('aria-current', 'true');
+        if (i === chatAt) item.setAttribute('data-on', '');
+        item.addEventListener('pointermove', () => {
+          if (chatAt === i) return;
+          chatPanel.children[chatAt]?.removeAttribute('data-on');
+          chatAt = i;
+          item.setAttribute('data-on', '');
+        });
+        item.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          goChat(row);
+        });
+        row.node = item;
+        return item;
+      })
+    );
+    chatBox.chatShown = shown;
+    chatEmpty.hidden = shown.length > 0;
+    chatEmpty.textContent = chatRows.length ? T('没有找到对话') : T('先展开网站左边的历史对话栏，这里才列得出来');
+    chatPanel.children[chatAt]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function goChat(row) {
+    closeChats();
+    if (row.current) return;
+    if (row.el?.isConnected) {
+      row.el.click();
+      return;
+    }
+    try {
+      const url = new URL(row.url);
+      if (url.origin === location.origin) location.assign(url.href);
+    } catch {
+      // 记录里的网址坏了
+    }
+  }
+
+  function openChats(x, y) {
+    chatRows = chatRowsNow();
+    chatSearch.value = '';
+    chatAt = Math.max(0, chatRows.findIndex((row) => !row.current));
+    chatBox.setAttribute('data-theme', rail.getAttribute('data-theme') || (isDarkTheme(document.body) ? 'dark' : 'light'));
+    chatBox.hidden = false;
+    paintChats();
+    const width = chatBox.offsetWidth;
+    const left = x === undefined ? (innerWidth - width) / 2 : x + 6;
+    const top = y === undefined ? innerHeight * 0.16 : y + 6;
+    setStyle(chatBox, 'left', `${Math.round(Math.max(8, Math.min(left, innerWidth - width - 8)))}px`);
+    setStyle(chatBox, 'top', `${Math.round(Math.max(8, Math.min(top, innerHeight - chatBox.offsetHeight - 8)))}px`);
+    chatSearch.focus({ preventScroll: true });
+    // 再补上这个插件看过、但历史栏里暂时没有的对话
+    storage?.get(RECENTS_KEY, (all = {}) => {
+      if (chatBox.hidden) return;
+      const here = trimPath(location.pathname);
+      const seen = new Set(chatRows.map((row) => row.path));
+      for (const saved of all[RECENTS_KEY]?.[location.hostname] || []) {
+        let url;
+        try {
+          url = new URL(saved.url);
+        } catch {
+          continue;
+        }
+        const path = trimPath(url.pathname);
+        if (url.origin !== location.origin || seen.has(path)) continue;
+        seen.add(path);
+        chatRows.push({ url: url.origin + path, path, title: saved.title || path.split('/').pop(), el: null, current: path === here });
+      }
+      paintChats();
+    });
+  }
+
+  function closeChats() {
+    if (chatBox.hidden) return;
+    chatBox.hidden = true;
+    chatRows = [];
+  }
+
+  chatSearch.addEventListener('input', () => {
+    chatAt = 0;
+    paintChats();
+  });
+  chatBox.addEventListener('keydown', (e) => {
+    const shown = chatBox.chatShown || [];
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeChats();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!shown.length) return;
+      chatPanel.children[chatAt]?.removeAttribute('data-on');
+      chatAt = (chatAt + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length;
+      chatPanel.children[chatAt]?.setAttribute('data-on', '');
+      chatPanel.children[chatAt]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (shown[chatAt]) goChat(shown[chatAt]);
+    }
+  });
+  document.addEventListener('pointerdown', (e) => !chatBox.hidden && !chatBox.contains(e.target) && closeChats(), true);
+  addEventListener('blur', () => closeChats());
+
+  // 正文两侧的空白：点在文字、图片、链接、输入框、顶栏、侧栏上都不算
+  const NOT_BLANK =
+    'a, button, input, textarea, select, summary, label, video, audio, canvas, img, svg, iframe, pre, code, table, header, nav, aside, footer, ' +
+    '[role="button"], [role="link"], [role="menuitem"], [role="textbox"], [role="banner"], [role="navigation"], [role="complementary"], ' +
+    '[contenteditable]:not([contenteditable="false"])';
+
+  function columnBox() {
+    const view = viewport();
+    // ChatGPT 每条回复的外层是整屏宽，真正的“栏”是里面限宽的那一层（调宽度用的也是它）
+    const col = columnEl && columnEl.isConnected ? columnEl.getBoundingClientRect() : null;
+    if (col && col.width) return { left: col.left, right: col.right };
+    let left = Infinity;
+    let right = -Infinity;
+    for (const turn of turns) {
+      for (const el of [turn.el, ...turn.replies]) {
+        const box = el.getBoundingClientRect();
+        if (box.bottom < view.top || box.top > view.bottom) continue;
+        left = Math.min(left, box.left);
+        right = Math.max(right, box.right);
+      }
+    }
+    return Number.isFinite(left) ? { left, right } : null;
+  }
+
+  function blankSpot(e) {
+    // 直接右键还是浏览器自己的菜单；按住 ⌘（Windows 上 Ctrl，和撤销键一样）再右键才出对话列表
+    const held = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+    if (!turns.length || !held || e.altKey || e.shiftKey) return false;
+    const target = e.target;
+    if (!(target instanceof Element) || target.closest(NOT_BLANK) || target.closest(OURS) || chatBox.contains(target)) return false;
+    if ([...target.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return false;
+    if (!getSelection()?.isCollapsed) return false;
+    // 弹窗要真的显示着才算（ChatGPT 页面里一直藏着几个看不见的）
+    const dialogs = document.querySelectorAll('dialog[open], [role="dialog"]:not(#acf-chats), [role="alertdialog"]');
+    for (const d of dialogs) if (d.getClientRects().length && !d.closest('[inert], [hidden], [aria-hidden="true"]')) return false;
+    const view = viewport();
+    if (e.clientX < view.left || e.clientX > viewRight(view) || e.clientY < view.top || e.clientY > view.bottom) return false;
+    const box = columnBox();
+    return Boolean(box) && (e.clientX < box.left - 12 || e.clientX > box.right + 12);
+  }
+
+  addEventListener(
+    'contextmenu',
+    (e) => {
+      if (!settings.blank || !blankSpot(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openChats(e.clientX, e.clientY);
+    },
+    true
+  );
+
+  // 记下看过的对话（网址和标题，只存在本机），历史栏没展开时列表也有东西
+  let noted = '';
+  let notedTimer = 0;
+  function noteChat() {
+    if (!settings.remember || !turns.length || !storage) return;
+    const url = location.origin + trimPath(location.pathname);
+    const title = document.title.replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (`${url}|${title}` === noted) return;
+    noted = `${url}|${title}`;
+    clearTimeout(notedTimer);
+    notedTimer = setTimeout(() => {
+      storage.get(RECENTS_KEY, (all = {}) => {
+        const every = all[RECENTS_KEY] || {};
+        const mine = (every[location.hostname] || []).filter((chat) => chat.url !== url);
+        mine.unshift({ url, title, t: Date.now() });
+        storage.set({ [RECENTS_KEY]: { ...every, [location.hostname]: mine.slice(0, MAX_RECENTS) } });
+      });
+    }, 1500);
   }
 
   // ---------------------------------------------------------------- 诊断信息
@@ -5210,7 +5682,6 @@
   }
 
   globalThis.chrome?.runtime?.onMessage?.addListener((message, sender, respond) => {
-    if (message?.type === 'acf-command') return runCommand(message.command);
     if (message?.type === 'acf-guide') return respond({ started: replayGuide() });
     if (message?.type === 'acf-jump') {
       const here = message.host === location.hostname && message.key.startsWith(`${location.pathname}|`);
@@ -5272,8 +5743,26 @@
     markNames();
     placeGuide();
     renderPinView();
+    noteChat();
     reuse = false;
+    globalThis.ACF_TODO?.refresh();
   }
+
+  // 提问清单面板（todo.js）要用到的几样东西
+  globalThis.ACF_HOST = {
+    jumpTo: (key) => jumpTo(key),
+    markOf: (key) => marks.get(key) || '',
+    dotClick: (dot) => onDotClick(dot),
+    theme: () => rail.getAttribute('data-theme') || (isDarkTheme(document.body) ? 'dark' : 'light'),
+    order: (key) => indexOfKey(key),
+    resync: () => sync(),
+    // 这条提问的气泡现在在屏幕上的位置（还没渲染出来就没有）
+    rectOf: (key) => {
+      const turn = turns.find((t) => t.key === key);
+      if (!turn) return null;
+      return bubbleBox(turn, findBubble(turn.el));
+    },
+  };
 
   let timer = 0;
   let cost = 0; // 上一次这样的同步花了多久
@@ -5299,10 +5788,12 @@
     pinView.contains(node) ||
     loadButton.contains(node) ||
     follow.contains(node) ||
+    followDot.contains(node) ||
     toc.contains(node) ||
     shelfBox.contains(node) ||
     namer.contains(node) ||
-    (node instanceof Element && node.matches('.acf-btn, .acf-rowfold, .acf-resize, .acf-bar, .acf-gutter, .acf-pin, .acf-span'));
+    chatBox.contains(node) ||
+    (node instanceof Element && node.matches('.acf-btn, .acf-rowfold, .acf-resize, .acf-bar, .acf-gutter, .acf-pin, .acf-span, #acf-todo'));
 
   const resizeObserver = new ResizeObserver(schedule);
 
@@ -5400,4 +5891,4 @@
   } catch {
     // 扩展刚被重新加载
   }
-})();
+});

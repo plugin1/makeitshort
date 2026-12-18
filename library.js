@@ -9,12 +9,14 @@ const PIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><g transform="rotate(45
 
 let items = [];
 let shown = [];
-let filter = ''; // 空 = 全部；'pin'；颜色名
+let filter = ''; // 空 = 全部；'pin'；'todo'；颜色名
 let site = '';
 const opened = new Set(); // 展开着的卡片
 
-const siteName = (host) => globalThis.ACF_SITES.find((s) => s.hosts.includes(host))?.name || host;
-const passes = (item, f) => !f || (f === 'pin' ? item.pinned : item.color === f);
+const T = globalThis.ACF_I18N.t;
+globalThis.ACF_I18N.translateDocument();
+const siteName = (host) => T(globalThis.ACF_SITES.find((s) => s.hosts.includes(host))?.name || host);
+const passes = (item, f) => !f || (f === 'pin' ? item.pinned : f === 'todo' ? item.todo : item.color === f);
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -27,6 +29,12 @@ function el(tag, className, text) {
 function pinMark() {
   const mark = el('span', 'pinmark');
   mark.innerHTML = PIN;
+  return mark;
+}
+
+function todoMark() {
+  const mark = el('span', 'pinmark');
+  mark.innerHTML = S.PAPERPIN;
   return mark;
 }
 
@@ -72,13 +80,14 @@ function matches(item, q) {
 }
 
 function renderChips(base) {
-  const chips = [['', '全部'], ['pin', '图钉'], ...S.MARK_COLORS].filter(([f]) => !f || f === filter || base.some((i) => passes(i, f)));
+  const chips = [['', T('全部')], ['pin', T('图钉')], ['todo', T('提问清单')], ...S.MARK_COLORS.map(([v, l]) => [v, T(l)])].filter(([f]) => !f || f === filter || base.some((i) => passes(i, f)));
   $('chips').replaceChildren(
     ...chips.map(([f, label]) => {
       const chip = el('button', 'chip', `${label} ${base.filter((i) => passes(i, f)).length}`);
       chip.dataset.filter = f;
       chip.setAttribute('aria-pressed', String(filter === f));
       if (f === 'pin') chip.prepend(pinMark());
+      else if (f === 'todo') chip.prepend(todoMark());
       else if (f) {
         chip.dataset.color = f;
         chip.prepend(el('i', 'dot'));
@@ -96,7 +105,7 @@ function renderSites() {
   const hosts = [...new Set(items.map((i) => siteName(i.host)))].sort();
   if (!hosts.includes(site)) site = '';
   $('site').hidden = hosts.length < 2;
-  $('site').replaceChildren(...[['', '全部网站'], ...hosts.map((h) => [h, h])].map(([value, label]) => new Option(label, value)));
+  $('site').replaceChildren(...[['', T('全部网站')], ...hosts.map((h) => [h, h])].map(([value, label]) => new Option(label, value)));
   $('site').value = site;
 }
 
@@ -105,15 +114,16 @@ function card(item) {
   box.dataset.id = item.id;
   const bar = el('div', 'bar');
   if (item.pinned) bar.append(pinMark());
+  if (item.todo) bar.append(todoMark());
   if (item.color) {
     const dot = el('i', 'dot');
     box.dataset.color = item.color;
     bar.append(dot);
   }
-  bar.append(el('span', 'kind', item.kind));
+  bar.append(el('span', 'kind', T(item.kind)));
   if (item.name) bar.append(el('strong', '', item.name));
   bar.append(el('span', 'grow'));
-  for (const [label, className, act] of [['回到原文', 'back', openOriginal], ['复制', 'copy-one', (i) => copy([i])], ['移除', 'remove', remove]]) {
+  for (const [label, className, act] of [[T('回到原文'), 'back', openOriginal], [T('复制'), 'copy-one', (i) => copy([i])], [T('移除'), 'remove', remove]]) {
     const button = el('button', className, label);
     button.addEventListener('click', () => act(item));
     bar.append(button);
@@ -121,7 +131,7 @@ function card(item) {
   const content = el('div', 'content');
   const inner = el('div');
   if (item.snap) inner.innerHTML = S.colorCode(item.snap.h);
-  else inner.append(el('p', 'missing', '还没载入过，点“回到原文”看一次就有了'));
+  else inner.append(el('p', 'missing', T('还没载入过，点“回到原文”看一次就有了')));
   for (const link of inner.querySelectorAll('a[href]')) {
     link.target = '_blank';
     link.rel = 'noreferrer';
@@ -129,7 +139,7 @@ function card(item) {
   content.append(inner);
   const more = el('button', 'more');
   more.hidden = true;
-  const label = () => (more.textContent = opened.has(item.id) ? '收起' : '展开');
+  const label = () => (more.textContent = opened.has(item.id) ? T('收起') : T('展开'));
   more.addEventListener('click', () => {
     if (opened.has(item.id)) opened.delete(item.id);
     else opened.add(item.id);
@@ -159,7 +169,7 @@ function render() {
     ...chats.map((chat) => {
       const section = el('section', 'chat');
       const heading = el('h2');
-      const link = el('a', '', chat.title || '未命名对话');
+      const link = el('a', '', chat.title || T('未命名对话'));
       link.href = chat.url;
       link.target = '_blank';
       link.rel = 'noreferrer';
@@ -178,7 +188,7 @@ function render() {
     })
   );
   $('empty').hidden = shown.length > 0;
-  $('empty').textContent = items.length ? '没有符合的内容' : '还没有收藏。在对话里点图钉或圆圈，这里就有了。';
+  $('empty').textContent = items.length ? T('没有符合的内容') : T('还没有收藏。在对话里点图钉或圆圈，这里就有了。');
   $('export').hidden = !shown.length;
 }
 
@@ -203,35 +213,36 @@ function openOriginal(item) {
   const url = new URL(item.url);
   if (url.protocol !== 'https:' || url.hostname !== item.host) return;
   // 打开后接着跳到那一条
-  store.set({ pendingJump: { host: item.host, key: item.markKey || item.pinKey, t: Date.now() } });
+  store.set({ pendingJump: { host: item.host, key: item.markKey || item.pinKey || item.turnKey, t: Date.now() } });
   chrome.tabs.create({ url: url.href });
 }
 
-const headingOf = (list) => (list.every((i) => i.host + i.path === list[0].host + list[0].path) && list[0].title) || '收藏';
+const headingOf = (list) => (list.every((i) => i.host + i.path === list[0].host + list[0].path) && list[0].title) || T('收藏');
 const exported = (list) => list.map((i) => ({ ...i, text: i.name || i.text }));
 
 function copy(list) {
   const out = exported(list);
   const heading = headingOf(out);
   S.copyRich(Promise.resolve(out), (l) => S.exportHTML(l, heading, false), (l) => S.exportText(l, heading))
-    .then(() => toast(`已复制 ${out.length} 条`))
-    .catch(() => toast('复制失败'));
+    .then(() => toast(T('已复制 {0} 条', out.length)))
+    .catch(() => toast(T('复制失败')));
 }
 
 async function remove(item) {
   const names = [
     ...(item.markId ? ['mark:', 'note:', 'snap:', 'toc:'].map((p) => p + item.markId) : []),
     ...(item.pinId ? ['pin:', 'pinsnap:'].map((p) => p + item.pinId) : []),
+    ...(item.todoId ? [`todo:${item.todoId}`] : []),
   ];
   const saved = await store.get(names);
   await store.remove(names);
-  toast('已移除', () => store.set(saved));
+  toast(T('已移除'), () => store.set(saved));
 }
 
 function save(list) {
   const out = exported(list);
-  S.saveFile(S.exportHTML(out, headingOf(out), true), '收藏');
-  toast(`已下载 ${out.length} 条`);
+  S.saveFile(S.exportHTML(out, headingOf(out), true), T('收藏'));
+  toast(T('已下载 {0} 条', out.length));
 }
 
 $('export').append(S.exportMenu(() => copy(shown), () => save(shown)));
@@ -243,9 +254,17 @@ $('site').addEventListener('change', () => {
 
 let reload = 0;
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !Object.keys(changes).some((name) => /^(mark|note|snap|pin|pinsnap):/.test(name))) return;
+  if (area !== 'local' || !Object.keys(changes).some((name) => /^(mark|note|snap|pin|pinsnap|todo):/.test(name))) return;
   clearTimeout(reload);
   reload = setTimeout(load, 200);
 });
 
 load();
+
+// 在面板里换了语言：这一页跟着重画
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.lang && (changes.lang.newValue || 'auto') !== globalThis.ACF_I18N.pref()) {
+    globalThis.ACF_I18N.setPref(changes.lang.newValue);
+    location.reload();
+  }
+});

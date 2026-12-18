@@ -87,6 +87,47 @@ button.acf-dot[data-mark]::before {
   opacity: 1;
 }
 
+/* 提问清单：图钉钉着一张菜单纸，淡淡的，钉过了才亮 */
+button.acf-todo {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 6px;
+  opacity: 0.3;
+}
+
+button.acf-todo:hover,
+button.acf-todo:focus-visible {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+/* 和圆点、图钉一样：实心 = 钉着，空心 = 没钉（或点掉了）。只用正文的颜色，不加别的色 */
+button.acf-todo[data-on="true"] {
+  opacity: 0.95;
+}
+
+button.acf-todo[data-on="true"] rect {
+  fill: currentColor !important;
+}
+
+button.acf-todo[data-on="true"] path {
+  stroke: #fff !important;
+}
+
+button.acf-todo[data-on="true"][data-theme="dark"] path {
+  stroke: #1d1d1f !important;
+}
+
+button.acf-todo svg {
+  width: 15px !important;
+  height: 15px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* 收起提示：和提问最后一行齐平 */
 button.acf-pill {
   height: 22px !important;
@@ -252,7 +293,7 @@ button.acf-rowfold svg {
 
 #acf-palette {
   position: fixed;
-  z-index: 42;
+  z-index: 43; /* 在清单面板（42）上面 */
   display: flex;
   gap: 4px;
   padding: 6px 8px;
@@ -1300,7 +1341,29 @@ button#acf-name[data-theme="dark"] {
   font-size: 16px;
 }
 
-/* ---------- 跟随的收起键 ---------- */
+/* ---------- 按键放右边（默认）时的镜像：刻度条贴右、目录换到左边、板块旁的按键翻到正文右侧 ---------- */
+html[data-acf-side="right"] #acf-rail button.acf-tick {
+  justify-content: flex-end;
+}
+
+html[data-acf-side="right"] #acf-toc button {
+  flex-direction: row-reverse;
+}
+
+.acf-gutter[data-mirror][data-row] {
+  flex-direction: row-reverse;
+}
+
+.acf-gutter[data-mirror][data-row][data-list] {
+  flex-direction: row;
+}
+
+html[data-acf-side="right"] #acf-pinview .acf-pv-tools {
+  right: -34px;
+  left: auto;
+}
+
+/* ---------- 跟随的对勾和标点（浮在正文靠边处，位置由 content.js 算） ---------- */
 button#acf-follow {
   all: unset;
   position: fixed;
@@ -1316,6 +1379,7 @@ button#acf-follow {
   background: #fff;
   color: #111;
   opacity: 0.7;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
   cursor: pointer;
 }
 
@@ -1341,6 +1405,63 @@ button#acf-follow svg {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+button.acf-fdot {
+  all: unset;
+  position: fixed;
+  z-index: 41;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 7px;
+  background: #fff;
+  color: #111;
+  opacity: 0.7;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+button.acf-fdot[data-theme="dark"] {
+  background: #2b2b2b;
+  color: #f2f2f2;
+}
+
+button.acf-fdot:hover,
+button.acf-fdot:focus-visible {
+  opacity: 1;
+}
+
+button.acf-fdot[hidden],
+html[data-acf-nodot] button.acf-fdot {
+  display: none !important;
+}
+
+button.acf-fdot::before {
+  content: "";
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.45;
+}
+
+button.acf-fdot:not([data-mark]):hover::before {
+  border-color: #e5484d;
+  opacity: 1;
+}
+
+button.acf-fdot[data-mark]::before {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  background: var(--acf-mark);
+  opacity: 1;
 }
 
 /* ---------- 首次使用引导 ---------- */
@@ -1500,7 +1621,7 @@ button#acf-follow svg {
 }
 
 /* 盖在上面时，指向原页面的按钮都收起来 */
-html[data-acf-pinview] :is(.acf-gutter, button.acf-pin, .acf-span, #acf-shelf, button#acf-follow, .acf-resize, button#acf-all, button#acf-load) {
+html[data-acf-pinview] :is(.acf-gutter, button.acf-pin, .acf-span, #acf-shelf, button#acf-follow, button.acf-fdot, .acf-resize, button#acf-all, button#acf-load) {
   display: none !important;
 }
 
@@ -1718,6 +1839,7 @@ html[data-acf-pinview] :is(.acf-gutter, button.acf-pin, .acf-span, #acf-shelf, b
   #acf-shelf,
   #acf-name,
   #acf-follow,
+  .acf-fdot,
   #acf-guide,
   #acf-guide-ring,
   .acf-gutter,
@@ -1729,6 +1851,93 @@ html[data-acf-pinview] :is(.acf-gutter, button.acf-pin, .acf-span, #acf-shelf, b
   .acf-resize,
   .acf-rowfold,
   button.acf-btn {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- 对话列表 */
+#acf-chats {
+  position: fixed;
+  z-index: 2147483000;
+  box-sizing: border-box;
+  width: 340px;
+  max-height: min(420px, 70vh);
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 12px;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.22);
+  font: 13px/1.4 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+#acf-chats[data-theme="dark"] {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #2b2b2b;
+  color: #f2f2f2;
+}
+
+#acf-chats[hidden] {
+  display: none !important;
+}
+
+#acf-chats input {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  margin: 2px 2px 6px;
+  padding: 6px 10px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 8px;
+  font: inherit;
+  cursor: text;
+}
+
+#acf-chats input:focus {
+  border-color: #3b82f6;
+}
+
+#acf-chats .acf-chats-items {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#acf-chats button.acf-chat {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#acf-chats button.acf-chat[data-on] {
+  background: rgba(128, 128, 128, 0.22);
+}
+
+#acf-chats button.acf-chat[aria-current] {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+#acf-chats .acf-chats-empty {
+  margin: 10px 8px 8px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+#acf-chats .acf-chats-empty[hidden] {
+  display: none !important;
+}
+
+@media print {
+  #acf-chats {
     display: none !important;
   }
 }

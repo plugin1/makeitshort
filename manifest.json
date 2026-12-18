@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "长话短收",
-  "version": "2.7.2",
+  "version": "2.17.4",
   "description": "收起长回复、好内容加精、检索用目录……适用于 ChatGPT、Claude、Gemini 等AI对话网页。",
   "permissions": [
     "storage",
@@ -34,12 +34,30 @@
         "https://chatglm.cn/*"
       ],
       "js": [
+        "i18n.js",
+        "i18n-en.js",
+        "i18n-zh-hant.js",
+        "i18n-ja.js",
         "sites.js",
         "shared.js",
+        "todo-split.js",
+        "todo.js",
         "content.js"
       ],
       "css": [
         "content.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "usage.js"
       ],
       "run_at": "document_idle"
     }
@@ -56,31 +74,12 @@
   "background": {
     "service_worker": "background.js"
   },
-  "commands": {
-    "prev-prompt": {
-      "suggested_key": {
-        "default": "Alt+Shift+K"
-      },
-      "description": "上一问"
-    },
-    "next-prompt": {
-      "suggested_key": {
-        "default": "Alt+Shift+J"
-      },
-      "description": "下一问"
-    },
-    "toggle-reply": {
-      "suggested_key": {
-        "default": "Alt+Shift+H"
-      },
-      "description": "收起 / 展开当前回复"
-    }
-  },
   "optional_permissions": [
     "alarms",
     "notifications"
   ],
   "optional_host_permissions": [
-    "https://codex-resets.com/*"
+    "https://codex-resets.com/*",
+    "https://claudereset.org/*"
   ]
 }

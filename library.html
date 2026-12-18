@@ -52,6 +52,9 @@
   .acf-export-menu button:hover, .acf-export-menu button:focus-visible { background: var(--wash); }
   .ask { margin: 14px 0 6px; overflow: hidden; color: var(--soft); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
   .ask::before { content: "问　"; opacity: 0.7; }
+  html[lang="en"] .ask::before { content: "Q  "; }
+  html[lang="zh-Hant"] .ask::before { content: "問　"; }
+  html[lang="ja"] .ask::before { content: "Q　"; }
   article { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
   .bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px 0; font-size: 12px; color: var(--soft); }
   .bar .kind { padding: 0 7px; border-radius: 6px; background: var(--wash); }
@@ -99,6 +102,10 @@
   </main>
   <div id="toast" role="status" hidden><span></span><button type="button" hidden>撤销</button></div>
 
+  <script src="i18n.js"></script>
+  <script src="i18n-en.js"></script>
+  <script src="i18n-zh-hant.js"></script>
+  <script src="i18n-ja.js"></script>
   <script src="sites.js"></script>
   <script src="shared.js"></script>
   <script src="library.js"></script>
