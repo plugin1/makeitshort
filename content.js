@@ -5666,18 +5666,22 @@ globalThis.ACF_I18N.ready(() => {
       `页面元素 ${count('*')}，图片 ${count('img')}，完整扫一遍 ${full} 毫秒，生成中扫一遍 ${light} 毫秒`,
       `提问选择器匹配 ${count(site.user)}，回复选择器匹配 ${count(site.assistant)}`,
       `识别到提问 ${turns.length}，其中有回复 ${turns.filter((t) => t.replies.length).length}，` +
-        `已收起 ${turns.filter((t) => collapsed.has(t.key)).length}，导航条 ${entries.length}`,
+        `提问已被网站卸载的回复 ${loneReplies.length}，已收起 ${turns.filter((t) => collapsed.has(t.key)).length}，导航条 ${entries.length}`,
       `找到对话栏 ${columnEl ? '是' : '否'}，滚动区域 ${scroller ? describe(scroller) : '无'}`,
       `开关 ${JSON.stringify(settings)}`,
     ];
+    // 滚动区域是真正装着对话的地方；顶栏、侧栏不在里面，不占篇幅
+    const framed = scroller && scroller !== document.scrollingElement && scroller.isConnected;
     if (turns[0]) {
-      lines.push('', '== 第一条提问往上的各层');
-      for (let el = turns[0].el, n = 0; el && el !== document.body && n < 12; el = el.parentElement, n++) {
+      lines.push('', '== 第一条提问往上的各层（到滚动区域为止）');
+      for (let el = turns[0].el, n = 0; el && el !== document.body && n < 24; el = el.parentElement, n++) {
         lines.push(describe(el));
+        if (framed && el === scroller) break;
       }
     }
-    lines.push('', '== 对话区域结构');
-    lines.push(...outline(document.querySelector('main, [role="main"]') || document.body, 260));
+    lines.push('', framed ? '== 对话区域结构（从滚动区域的上一层开始，含输入框）' : '== 对话区域结构');
+    const root = framed ? scroller.parentElement || scroller : document.querySelector('main, [role="main"]') || document.body;
+    lines.push(...outline(root, 300));
     return lines.join('\n');
   }
 

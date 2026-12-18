@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "长话短收",
-  "version": "2.17.4",
+  "version": "2.17.5",
   "description": "收起长回复、好内容加精、检索用目录……适用于 ChatGPT、Claude、Gemini 等AI对话网页。",
   "permissions": [
     "storage",
